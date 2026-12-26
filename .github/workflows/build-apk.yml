@@ -56,9 +56,20 @@ jobs:
                   versionCode 3
                   versionName '1.0.2'
               }
+              signingConfigs {
+                  debug {
+                      storeFile file('wve-debug.keystore')
+                      storePassword 'westvill-debug-key'
+                      keyAlias 'westvill'
+                      keyPassword 'westvill-debug-key'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.debug }
+              }
           }
           EOF
-          keytool -genkeypair -v -keystore app/wve-debug.keystore -storepass westvill-debug-key -alias westvill -keypass westvill-debug-key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WEST-VILL EXPRESS, OU=Mobile, O=WEST-VILL, L=Chazon, ST=Cordoba, C=AR" || true
+          keytool -genkeypair -v -keystore app/wve-debug.keystore -storepass westvill-debug-key -alias westvill -keypass westvill-debug-key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WEST-VILL EXPRESS, OU=Mobile, O=WEST-VILL, L=Chazon, ST=Cordoba, C=AR"
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -141,6 +152,8 @@ jobs:
               }
           }
           EOF
+      - name: Validate JavaScript
+        run: node --check app.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload installable APK
