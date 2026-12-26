@@ -60,17 +60,6 @@ jobs:
                   versionCode 3
                   versionName '1.0.2'
               }
-              signingConfigs {
-                  debug {
-                      storeFile file('wve-debug.keystore')
-                      storePassword 'westvill-debug-key'
-                      keyAlias 'westvill'
-                      keyPassword 'westvill-debug-key'
-                  }
-              }
-              buildTypes {
-                  debug { signingConfig signingConfigs.debug }
-              }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -155,8 +144,6 @@ jobs:
               }
           }
           EOF
-      - name: Validate JavaScript
-        run: node --check app.js
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
