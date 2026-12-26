@@ -2,50 +2,60 @@
 
 Aplicación web progresiva (PWA) independiente para la tienda WEST-VILL EXPRESS.
 
-## Aplicación
+## Interfaz y funciones
 
-- Chat como pantalla principal.
-- Los mensajes de clientes quedan guardados para que la tienda responda personalmente.
-- Si el cliente escribe, recibe el aviso: «Enseguida un supervisor te estará escribiendo».
-- Catálogo compartido con productos, descripción, precio, categoría, foto y disponibilidad.
-- Administración privada en `/admin.html para cargar, editar, publicar, ocultar y eliminar productos, y responder mensajes.
-- Carrito de consulta del cliente; no procesa pagos ni confirma ventas.
-- Copia individual por mensaje; no se permite seleccionar el texto de las burbujas.
-- Ventanas y confirmaciones propias de la interfaz.
-- Diseño de pantalla completa adaptable a celular y escritorio, respetando áreas seguras.
-- PWA con caché offline de la interfaz.
+- Se conserva el diseño existente: chat como pantalla principal, navegación Chat / Productos / Mi pedido y paleta visual original.
+- Saludo inicial: «¡Hola! Bienvenido a WEST-VILL EXPRESS. ¿Qué necesitás que te consigamos hoy?».
+- Cuentas de vendedor y cliente con correo y contraseña.
+- Los clientes se vinculan con la tienda mediante un código de invitación de un solo uso creado desde administración.
+- Mensajes persistentes entre dispositivos; no hay respuestas automáticas de IA ni una cuota fija de mensajes en la aplicación.
+- Catálogo compartido con nombre, descripción, precio, categoría, foto y disponibilidad.
+- Administración privada en `/admin.html` para gestionar productos, crear invitaciones y responder conversaciones.
+- La consulta de un producto que no figura en el catálogo se deriva a atención humana.
+- Carrito de consulta: no procesa pagos ni confirma ventas.
+- Copia individual por mensaje y ventanas de confirmación propias de la interfaz.
+- PWA adaptable a celular y escritorio, con caché versionada.
+- APK WebView generado mediante GitHub Actions; usa la misma aplicación alojada en Render.
 
-## Infraestructura independiente
+## Infraestructura
 
-- Frontend: Render, conectado a este repositorio.
-- API: Cloudflare Worker `west-vill-express-api`.
-- Base de datos: Cloudflare D1 `west-vill-express-db`.
-- Endpoint API: `https://west-vill-express-api.chazoncba.workers.dev/api`.
+- Repositorio: `guillewestdorp50-boop/WEST-VILL-EXPRESS`.
+- Frontend: Render Static Site, rama `main`.
+- Autenticación, base de datos y sincronización: Supabase.
+- Proyecto Supabase: `pda-zona-mensajes` (región `sa-east-1`).
+- Tablas propias con prefijo `wve_` en el esquema `public`: perfiles, invitaciones, mensajes y productos.
+- Las tablas de WEST-VILL EXPRESS tienen RLS y políticas de acceso vinculadas al usuario autenticado.
+- No se utiliza la API anterior de Cloudflare desde la nueva interfaz.
 
-No comparte recursos ni datos con WEST-VILL VIAJES.
+**Separación:** WEST-VILL EXPRESS es un proyecto independiente de WEST-VILL VIAJES. La base Supabase utilizada es compartida con otros sistemas, por eso las tablas de WEST-VILL EXPRESS están aisladas por prefijo y sus políticas; no se deben modificar tablas ajenas.
 
-## Configuración de acceso administrativo
+## Cuenta principal
 
-El Worker requiere el secreto `ADMIN_PASSWORD` para habilitar el inicio de sesión de administración. Configurarlo en Cloudflare:
+La cuenta vendedora inicial está reservada para `chazoncba@gmail.com`. Desde `/admin.html`, usar «Crear cuenta principal» con ese correo y una contraseña elegida por el propietario. Si Supabase exige confirmar el correo, abrir el mensaje recibido y luego iniciar sesión. La aplicación activa el rol de vendedor después de verificar la sesión y el correo confirmado.
 
-1. Abrir **Workers & Pages** y seleccionar `west-vill-express-api`.
-2. Ir a **Settings → Variables and Secrets**.
-3. Agregar un secreto de tipo **Secret** con nombre `ADMIN_PASSWORD` y una clave robusta elegida por el propietario.
-4. Guardar y desplegar la nueva versión del Worker.
+No incluir contraseñas, claves privadas ni claves de servicio en GitHub. El frontend utiliza únicamente la clave publicable de Supabase; nunca usar una clave `service_role` en el navegador.
 
-No incluir esa clave en GitHub ni compartirla en el chat. Hasta que el secreto esté configurado, el acceso administrativo no puede iniciar sesión.
+## Clientes e invitaciones
 
-## Límites actuales
+1. El vendedor inicia sesión en Administración.
+2. En la pestaña Clientes, crea una invitación y comparte el código con el cliente.
+3. El cliente crea su cuenta con correo, contraseña, nombre y código de invitación.
+4. Una vez autenticado y vinculado, puede escribir desde el chat y recibir las respuestas de la tienda en otros dispositivos.
 
-- Las fotos de producto se cargan desde la administración y se guardan junto a los datos del producto; máximo 1 MB por foto.
+## Límites operativos
+
+- Las fotos de producto se guardan como datos de imagen en el catálogo; máximo 1 MB por foto.
 - El carrito es una lista de consulta, no una compra ni una reserva confirmada.
-- No hay cobros online, integración de pagos ni confirmación automática de stock.
-- La respuesta de los mensajes es manual por parte de la tienda; no hay IA contestando por su cuenta.
+- No hay cobros online ni confirmación automática de stock.
+- Los mensajes son atendidos manualmente por la tienda.
+- La base conserva los mensajes; la interfaz carga el historial mediante páginas sucesivas, no con un tope fijo de 100 o 500 mensajes.
 
-## Desarrollo
+## Publicación y verificación
 
-No requiere dependencias ni build para el frontend: servir los archivos por HTTPS. La API se ejecuta en Cloudflare Workers con D1.
+- Render debe desplegar automáticamente los cambios de la rama `main`.
+- Tras cada publicación, comprobar el estado del deployment, abrir la PWA y probar registro, inicio de sesión, invitación, chat en dos dispositivos y gestión del catálogo.
+- El código actualizado ya está en `main`; no considerar la versión publicada hasta que Render confirme un deployment con el commit nuevo.
 
 ## Android
 
-El repositorio incluye el workflow de GitHub Actions para empaquetar la PWA en un APK WebView. El APK de prueba previo no implica que las funciones nuevas ya estén verificadas en un dispositivo físico.
+El workflow `.github/workflows/build-apk.yml` genera un APK WebView que carga `https://west-vill-express.onrender.com/`. La PWA instalada y el APK comparten la misma cuenta y los mismos mensajes si se inicia sesión con la misma cuenta.
