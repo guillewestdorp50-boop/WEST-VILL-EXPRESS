@@ -1,4 +1,8 @@
-name: Build WEST-VILL EXPRESS APK
+name: Build WEST-VILL EXPRESS APK 1.0.2
+
+concurrency:
+  group: wve-android-apk
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
@@ -53,8 +57,19 @@ jobs:
                   applicationId 'com.westvill.express'
                   minSdk 23
                   targetSdk 28
-                  versionCode 2
-                  versionName '1.0.1'
+                  versionCode 3
+                  versionName '1.0.2'
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('wve-debug.keystore')
+                      storePassword 'westvill-debug-key'
+                      keyAlias 'westvill'
+                      keyPassword 'westvill-debug-key'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.debug }
               }
           }
           EOF
@@ -140,6 +155,15 @@ jobs:
               }
           }
           EOF
+      - name: Validate JavaScript
+        run: node --check app.js
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: west-vill-express-android-signing-v1
+      - name: Validate JavaScript
+        run: node --check app.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload installable APK
