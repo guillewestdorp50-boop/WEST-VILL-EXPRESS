@@ -34,7 +34,7 @@ const sellerEntry=$("#sellerEntry"),sellerLogin=$("#sellerLogin"),sellerPanel=$(
 const clientEntry=$("#clientEntry"),clientLogin=$("#clientLogin"),clientPanel=$("#clientPanel"),clientError=$("#clientError");
 const accessScreens=["#accessHome","#sellerAccess","#clientAccess","#clientLoginScreen","#clientRegisterScreen"];
 function showAccess(id){accessScreens.forEach(s=>$(s).hidden=s!==id);sellerPanel.hidden=true;clientPanel.hidden=true;}
-function showAccessPanel(panel){accessScreens.forEach(s=>$(s).hidden=true);sellerPanel.hidden=panel!=="seller";clientPanel.hidden=panel!=="client";$("#infoPanel").hidden=true;$(".app-shell").classList.remove("auth-locked");}
+function showAccessPanel(panel){accessScreens.forEach(s=>$(s).hidden=true);sellerPanel.hidden=panel!=="seller";clientPanel.hidden=panel!=="client";$(".app-shell").classList.remove("auth-locked");$("#infoPanel").hidden=false;}
 document.querySelectorAll("[data-access-back]").forEach(b=>b.addEventListener("click",()=>showAccess("#accessHome")));
 document.querySelectorAll("[data-client-back]").forEach(b=>b.addEventListener("click",()=>showAccess("#clientAccess")));
 $("#clientLoginChoice").addEventListener("click",()=>{clientError.textContent="";showAccess("#clientLoginScreen");$("#clientEmail").focus();});
