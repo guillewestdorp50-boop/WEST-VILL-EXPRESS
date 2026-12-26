@@ -3,8 +3,6 @@ name: Build WEST-VILL EXPRESS APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: read
