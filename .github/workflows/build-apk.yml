@@ -1,4 +1,4 @@
-name: Build WEST-VILL EXPRESS APK
+name: Build WEST-VILL EXPRESS APK 1.0.2
 
 on:
   workflow_dispatch:
@@ -53,11 +53,12 @@ jobs:
                   applicationId 'com.westvill.express'
                   minSdk 23
                   targetSdk 28
-                  versionCode 2
-                  versionName '1.0.1'
+                  versionCode 3
+                  versionName '1.0.2'
               }
           }
           EOF
+          keytool -genkeypair -v -keystore app/wve-debug.keystore -storepass westvill-debug-key -alias westvill -keypass westvill-debug-key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WEST-VILL EXPRESS, OU=Mobile, O=WEST-VILL, L=Chazon, ST=Cordoba, C=AR" || true
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
