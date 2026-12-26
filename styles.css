@@ -27,3 +27,8 @@
 .client-access-actions button{min-height:46px}
 .access-screen .seller-login{margin-top:20px}
 .access-screen .seller-login .primary-button{min-height:45px}
+
+/* Bloqueo total de la aplicación hasta validar una sesión */
+.app-shell.auth-locked>.chat-header,.app-shell.auth-locked>.view,.app-shell.auth-locked>.bottom-nav{display:none!important}
+.app-shell.auth-locked>#infoPanel{display:grid!important;position:absolute;inset:0;z-index:20;background:#203244eF;padding:20px}
+.app-shell.auth-locked>#infoPanel .access-footnote{display:none}
