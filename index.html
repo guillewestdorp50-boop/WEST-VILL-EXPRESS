@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#71869a">
+  <meta name="description" content="WEST-VILL EXPRESS: tu tienda al paso, atendida desde una conversación.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>WEST-VILL EXPRESS</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="chat-header">
+      <div class="avatar" aria-hidden="true">W</div>
+      <div class="header-copy"><h1>WEST-VILL EXPRESS</h1><p><span class="online-dot"></span> En línea · Atención de la tienda</p></div>
+      <button class="icon-button" id="infoButton" aria-label="Información">i</button>
+    </header>
+    <section class="conversation" id="conversation" aria-live="polite" aria-label="Conversación con WEST-VILL EXPRESS">
+      <div class="day-divider"><span>HOY</span></div>
+      <div class="message-row incoming"><div class="bubble">¡Hola! 👋 Bienvenido a WEST-VILL EXPRESS.<br><br>Estoy acá para ayudarte a encontrar algo rico, resolver una consulta o conocer lo que tenemos disponible.</div></div>
+      <div class="message-row incoming"><div class="bubble">¿Qué estás buscando?</div></div>
+      <div class="quick-actions" id="quickActions">
+        <button class="quick-action" data-action="catalog">🛍️ Ver productos</button>
+        <button class="quick-action" data-action="hours">🕒 Horarios y atención</button>
+        <button class="quick-action" data-action="help">💬 Hablar con la tienda</button>
+      </div>
+    </section>
+    <form class="composer" id="messageForm">
+      <input id="messageInput" type="text" maxlength="240" autocomplete="off" placeholder="Escribí tu mensaje..." aria-label="Escribí tu mensaje">
+      <button class="send-button" type="submit" aria-label="Enviar mensaje"><span>➤</span></button>
+    </form>
+    <nav class="bottom-nav" aria-label="Secciones">
+      <button class="nav-item active" data-view="chat"><span>◌</span>Chat</button>
+      <button class="nav-item" data-view="catalog"><span>▦</span>Productos</button>
+      <button class="nav-item" data-view="cart"><span>▣</span>Mi pedido</button>
+    </nav>
+    <section class="info-panel" id="infoPanel" hidden>
+      <div class="info-card"><button class="close-info" id="closeInfo" aria-label="Cerrar">×</button><h2>La tienda, en una conversación.</h2><p>WEST-VILL EXPRESS es una tienda de cercanía. Consultá productos y disponibilidad directamente desde el chat.</p><p class="muted">Catálogo y medios de pago se habilitarán al cargar la información real del comercio.</p></div>
+    </section>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>
