@@ -1,5 +1,9 @@
 name: Build WEST-VILL EXPRESS APK 1.0.2
 
+concurrency:
+  group: wve-android-apk
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -69,7 +73,6 @@ jobs:
               }
           }
           EOF
-          keytool -genkeypair -v -keystore app/wve-debug.keystore -storepass westvill-debug-key -alias westvill -keypass westvill-debug-key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WEST-VILL EXPRESS, OU=Mobile, O=WEST-VILL, L=Chazon, ST=Cordoba, C=AR"
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -152,6 +155,13 @@ jobs:
               }
           }
           EOF
+      - name: Validate JavaScript
+        run: node --check app.js
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: west-vill-express-android-signing-v1
       - name: Validate JavaScript
         run: node --check app.js
       - name: Build debug APK
