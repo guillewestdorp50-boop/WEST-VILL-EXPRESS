@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "WEST-VILL EXPRESS",
+  "short_name": "WEST-VILL",
+  "description": "Tu tienda al paso, atendida desde una conversación.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9edf1",
+  "theme_color": "#71869a",
+  "icons": [{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
