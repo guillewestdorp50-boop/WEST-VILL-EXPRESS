@@ -8,7 +8,7 @@ Aplicación web progresiva (PWA) independiente para la tienda WEST-VILL EXPRESS.
 - Saludo inicial: «¡Hola! Bienvenido a WEST-VILL EXPRESS. ¿Qué necesitás que te consigamos hoy?».
 - Cuentas de vendedor y cliente con correo y contraseña.
 - Los clientes se vinculan con la tienda mediante un código de invitación de un solo uso creado desde administración.
-- Mensajes persistentes entre dispositivos; no hay respuestas automáticas de IA ni una cuota fija de mensajes en la aplicación.
+- Mensajería persistente entre clientes y vendedor, asociada a las cuentas vinculadas; sincronización entre dispositivos y sin cuota fija de mensajes.
 - Catálogo compartido con nombre, descripción, precio, categoría, foto y disponibilidad.
 - Administración privada en `/admin.html` para gestionar productos, crear invitaciones y responder conversaciones.
 - La consulta de un producto que no figura en el catálogo se deriva a atención humana.
@@ -21,13 +21,15 @@ Aplicación web progresiva (PWA) independiente para la tienda WEST-VILL EXPRESS.
 
 - Repositorio: `guillewestdorp50-boop/WEST-VILL-EXPRESS`.
 - Frontend: Render Static Site, rama `main`.
-- Autenticación, base de datos y sincronización: Supabase.
+- Autenticación, perfiles, invitaciones, catálogo y mensajería nueva: Supabase.
 - Proyecto Supabase: `pda-zona-mensajes` (región `sa-east-1`).
+- Los mensajes nuevos usan exclusivamente `wve_messages` en Supabase, con RLS por pareja cliente-vendedor e identificador único de envío.
+- Los 7 mensajes históricos del circuito anterior permanecen conservados en Cloudflare D1; no se borraron ni se mezclaron con cuentas sin correspondencia verificada.
 - Tablas propias con prefijo `wve_` en el esquema `public`: perfiles, invitaciones, mensajes y productos.
 - Las tablas de WEST-VILL EXPRESS tienen RLS y políticas de acceso vinculadas al usuario autenticado.
 - No se utiliza la API anterior de Cloudflare desde la nueva interfaz.
 
-**Separación:** WEST-VILL EXPRESS es un proyecto independiente de WEST-VILL VIAJES. La base Supabase utilizada es compartida con otros sistemas, por eso las tablas de WEST-VILL EXPRESS están aisladas por prefijo y sus políticas; no se deben modificar tablas ajenas.
+**Separación:** WEST-VILL EXPRESS es un proyecto independiente de WEST-VILL VIAJES. La base Supabase utilizada es compartida con otros sistemas, por eso las tablas de WEST-VILL EXPRESS están aisladas por prefijo y sus políticas; no se deben modificar tablas ajenas. Cloudflare D1 conserva únicamente el circuito histórico anterior y el Worker sigue disponible como respaldo del catálogo.
 
 ## Cuenta principal
 
