@@ -26,7 +26,7 @@ $("#sendOrder").addEventListener("click",()=>{const lines=cart.map(i=>{const p=p
 function showView(view){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===view+"View"));document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="catalog")loadProducts();if(view==="cart"){if(!products.length)loadProducts().then(renderCart);else renderCart();}}
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 $("#refreshProducts").addEventListener("click",loadProducts);
-$("#infoButton").addEventListener("click",()=>{if(sellerUser)showAccessPanel("seller");else if(currentClientProfile)showAccessPanel("client");else showAccess("#accessHome");$("#infoPanel").hidden=false;});
+$("#infoButton").addEventListener("click",async()=>{if(sellerUser){showAccessPanel("seller");await sellerLoadProducts();}else if(currentClientProfile)showAccessPanel("client");else showAccess("#accessHome");$("#infoPanel").hidden=false;});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).hidden=true));
 document.querySelectorAll(".modal-layer").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.hidden=true;}));
 
