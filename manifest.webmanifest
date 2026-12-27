@@ -10,5 +10,12 @@
   "orientation": "portrait",
   "background_color": "#e9edf1",
   "theme_color": "#71869a",
-  "icons": [{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [
+    {
+      "src": "./assets/west-vill-express-icon.jpg",
+      "sizes": "1536x1536",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
 }
