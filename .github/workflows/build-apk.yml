@@ -1,4 +1,4 @@
-name: Build WEST-VILL EXPRESS APK 1.0.7
+name: Build WEST-VILL EXPRESS APK 1.0.8
 
 concurrency:
   group: wve-android-apk
@@ -57,8 +57,8 @@ jobs:
                   applicationId 'com.westvill.express'
                   minSdk 23
                   targetSdk 28
-                  versionCode 7
-                  versionName '1.0.7'
+                  versionCode 8
+                  versionName '1.0.8'
               }
           }
           EOF
@@ -143,15 +143,17 @@ jobs:
               }
           }
           EOF
-      - name: Generate WEST-VILL launcher icons
+      - name: Generate custom WEST-VILL launcher icons
         run: |
-          python -m pip install --quiet cairosvg
+          python -m pip install --quiet pillow
           mkdir -p app/src/main/res/mipmap-mdpi app/src/main/res/mipmap-hdpi app/src/main/res/mipmap-xhdpi app/src/main/res/mipmap-xxhdpi app/src/main/res/mipmap-xxxhdpi
           python - <<'PY'
-          import cairosvg
+          from PIL import Image
+          source = Image.open("assets/west-vill-express-icon.jpg").convert("RGB")
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
-              cairosvg.svg2png(url="assets/icon.svg", write_to=f"app/src/main/res/mipmap-{density}/ic_launcher.png", output_width=size, output_height=size)
+              icon = source.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(f"app/src/main/res/mipmap-{density}/ic_launcher.png", format="PNG", optimize=True)
           PY
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
