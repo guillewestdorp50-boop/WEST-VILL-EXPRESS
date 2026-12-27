@@ -119,13 +119,21 @@ jobs:
               private ValueCallback<Uri[]> filePathCallback;
               private static final int FILE_CHOOSER_REQUEST = 7412;
               private final Handler splashHandler = new Handler();
-              private void hideSplash() {
+              private boolean pageReady = false;
+              private boolean minimumSplashTimePassed = false;
+              private boolean splashDismissed = false;
+              private void revealAppWhenReady() {
+                  if (!pageReady || !minimumSplashTimePassed || splashDismissed) return;
+                  splashDismissed = true;
                   if (splashLogo != null) {
                       splashLogo.animate().cancel();
                       splashLogo.animate().alpha(0f).setDuration(220).withEndAction(() -> {
                           if (root != null && splashLogo != null) root.removeView(splashLogo);
                           splashLogo = null;
+                          if (web != null) web.setVisibility(WebView.VISIBLE);
                       }).start();
+                  } else if (web != null) {
+                      web.setVisibility(WebView.VISIBLE);
                   }
               }
               @Override public void onCreate(Bundle saved) {
@@ -134,6 +142,7 @@ jobs:
                   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
                   root = new FrameLayout(this);
                   web = new WebView(this);
+                  web.setVisibility(WebView.INVISIBLE);
                   root.addView(web, new FrameLayout.LayoutParams(-1, -1));
                   splashLogo = new ImageView(this);
                   splashLogo.setImageResource(R.drawable.west_vill_splash);
@@ -143,7 +152,7 @@ jobs:
                       (int)(getResources().getDisplayMetrics().widthPixels * 0.82f),
                       (int)(getResources().getDisplayMetrics().heightPixels * 0.72f), Gravity.CENTER);
                   root.addView(splashLogo, splashParams);
-                  splashHandler.postDelayed(() -> hideSplash(), 3000);
+                  splashHandler.postDelayed(() -> { minimumSplashTimePassed = true; revealAppWhenReady(); }, 3000);
                   WebSettings settings = web.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
@@ -151,7 +160,7 @@ jobs:
                   settings.setUseWideViewPort(true);
                   settings.setMediaPlaybackRequiresUserGesture(false);
                   web.setWebViewClient(new WebViewClient() {
-                      @Override public void onPageFinished(WebView view, String url) { /* La bienvenida espera a que la app termine de inicializar sesión y acceso. */ }
+                      @Override public void onPageFinished(WebView view, String url) { pageReady = true; revealAppWhenReady(); }
                       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                           Uri uri = request.getUrl();
                           return !"https".equals(uri.getScheme()) || !"west-vill-express.onrender.com".equals(uri.getHost());
