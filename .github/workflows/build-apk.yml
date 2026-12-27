@@ -65,7 +65,7 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
-              <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="WEST-VILL EXPRESS" android:usesCleartextTraffic="false">
+              <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="WEST-VILL EXPRESS" android:icon="@mipmap/ic_launcher" android:usesCleartextTraffic="false">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -143,6 +143,16 @@ jobs:
               }
           }
           EOF
+      - name: Generate WEST-VILL launcher icons
+        run: |
+          python -m pip install --quiet cairosvg
+          mkdir -p app/src/main/res/mipmap-mdpi app/src/main/res/mipmap-hdpi app/src/main/res/mipmap-xhdpi app/src/main/res/mipmap-xxhdpi app/src/main/res/mipmap-xxxhdpi
+          python - <<'PY'
+          import cairosvg
+          sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
+          for density, size in sizes.items():
+              cairosvg.svg2png(url="assets/icon.svg", write_to=f"app/src/main/res/mipmap-{density}/ic_launcher.png", output_width=size, output_height=size)
+          PY
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
