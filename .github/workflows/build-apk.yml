@@ -211,7 +211,7 @@ jobs:
               "app/src/main/res/drawable-nodpi/west_vill_splash.jpg",
               quality=94, optimize=True)
           # El ícono usa solamente el emblema WV + carrito, sin el bloque de texto.
-          mark = source.crop((80, 170, 960, 770))
+          mark = source.crop((60, 160, 1024, 790))
           mark = ImageEnhance.Color(mark).enhance(0.92)
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
