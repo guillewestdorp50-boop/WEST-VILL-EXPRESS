@@ -1,4 +1,4 @@
-name: Build WEST-VILL EXPRESS APK 1.1.0
+name: Build WEST-VILL EXPRESS APK 1.1.1
 
 concurrency:
   group: wve-android-apk
@@ -36,7 +36,7 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Generate Android WebView wrapper
         run: |
-          mkdir -p app/src/main/java/com/westvill/express
+          mkdir -p app/src/main/java/com/westvill/express app/src/main/res/values app/src/main/res/values-v31 app/src/main/res/drawable
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -62,10 +62,29 @@ jobs:
               }
           }
           EOF
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">#FFFFFF</item>
+                  <item name="android:windowActionModeOverlay">true</item>
+              </style>
+          </resources>
+          EOF
+          cat > app/src/main/res/values-v31/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+                  <item name="android:postSplashScreenTheme">@style/AppTheme</item>
+                  <item name="android:windowBackground">#FFFFFF</item>
+              </style>
+          </resources>
+          EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
-              <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="WEST-VILL EXPRESS" android:icon="@mipmap/ic_launcher" android:usesCleartextTraffic="false">
+              <application android:theme="@style/AppTheme" android:label="WEST-VILL EXPRESS" android:icon="@mipmap/ic_launcher" android:usesCleartextTraffic="false">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -93,6 +112,7 @@ jobs:
           import android.graphics.Color;
           import android.os.Handler;
           import android.webkit.WebResourceRequest;
+          import android.webkit.JavascriptInterface;
           import android.net.Uri;
           public class MainActivity extends Activity {
               private WebView web;
@@ -100,6 +120,22 @@ jobs:
               private ImageView splashLogo;
               private ValueCallback<Uri[]> filePathCallback;
               private static final int FILE_CHOOSER_REQUEST = 7412;
+              private final Handler splashHandler = new Handler();
+              private final Runnable splashTimeout = () -> hideSplash();
+              private void hideSplash() {
+                  if (splashLogo != null) {
+                      splashLogo.animate().cancel();
+                      splashLogo.animate().alpha(0f).setDuration(220).withEndAction(() -> {
+                          if (root != null && splashLogo != null) root.removeView(splashLogo);
+                          splashLogo = null;
+                      }).start();
+                  }
+              }
+              public class SplashBridge {
+                  @JavascriptInterface public void finishSplash() {
+                      runOnUiThread(() -> { splashHandler.removeCallbacks(splashTimeout); hideSplash(); });
+                  }
+              }
               @Override public void onCreate(Bundle saved) {
                   super.onCreate(saved);
                   requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -115,6 +151,8 @@ jobs:
                       (int)(getResources().getDisplayMetrics().widthPixels * 0.82f),
                       (int)(getResources().getDisplayMetrics().heightPixels * 0.72f), Gravity.CENTER);
                   root.addView(splashLogo, splashParams);
+                  web.addJavascriptInterface(new SplashBridge(), "WVEAndroid");
+                  splashHandler.postDelayed(splashTimeout, 25000);
                   WebSettings settings = web.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
@@ -122,16 +160,7 @@ jobs:
                   settings.setUseWideViewPort(true);
                   settings.setMediaPlaybackRequiresUserGesture(false);
                   web.setWebViewClient(new WebViewClient() {
-                      @Override public void onPageFinished(WebView view, String url) {
-                          new Handler().postDelayed(() -> {
-                              if (splashLogo != null) {
-                                  splashLogo.animate().alpha(0f).setDuration(280).withEndAction(() -> {
-                                      root.removeView(splashLogo);
-                                      splashLogo = null;
-                                  }).start();
-                              }
-                          }, 650);
-                      }
+                      @Override public void onPageFinished(WebView view, String url) { /* La bienvenida espera a que la app termine de inicializar sesión y acceso. */ }
                       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                           Uri uri = request.getUrl();
                           return !"https".equals(uri.getScheme()) || !"west-vill-express.onrender.com".equals(uri.getHost());
@@ -177,12 +206,13 @@ jobs:
           python - <<'PY'
           from PIL import Image, ImageEnhance
           source = Image.open("assets/west-vill-express-icon.jpg").convert("RGB")
+          Image.new("RGBA", (1, 1), (255, 255, 255, 0)).save("app/src/main/res/drawable/splash_transparent.png")
           # La bienvenida conserva el logo completo y su resolución original.
           ImageEnhance.Color(source).enhance(0.92).save(
               "app/src/main/res/drawable-nodpi/west_vill_splash.jpg",
               quality=94, optimize=True)
           # El ícono usa solamente el emblema WV + carrito, sin el bloque de texto.
-          mark = source.crop((120, 180, 1900, 1300))
+          mark = source.crop((80, 170, 960, 770))
           mark = ImageEnhance.Color(mark).enhance(0.92)
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
