@@ -76,7 +76,6 @@ jobs:
                   <item name="android:windowSplashScreenBackground">#FFFFFF</item>
                   <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
                   <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
-                  <item name="android:postSplashScreenTheme">@style/AppTheme</item>
                   <item name="android:windowBackground">#FFFFFF</item>
               </style>
           </resources>
