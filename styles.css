@@ -38,3 +38,6 @@
 
 /* Vista por rol: el vendedor usa el mismo chat, sin accesos de cliente */
 .app-shell.seller-mode #quickActions,.app-shell.seller-mode .bottom-nav{display:none!important}.app-shell.seller-mode #catalogView,.app-shell.seller-mode #cartView{display:none!important}.seller-chat-thread.active{border-color:#718da5;box-shadow:0 0 0 2px #718da522}
+
+/* Selector de conversaciones dentro del chat principal: sin bandeja paralela */
+.seller-conversation-picker{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 0 8px;scrollbar-width:thin}.seller-conversation-picker[hidden]{display:none}.seller-conversation-choice{flex:none;border:1px solid #bdcbd7;border-radius:18px;background:#f8fafb;color:#47647e;padding:8px 13px;font:500 12px Inter,sans-serif}.seller-conversation-choice.active{background:#587d9d;color:#fff;border-color:#587d9d}
