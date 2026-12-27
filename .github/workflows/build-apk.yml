@@ -177,19 +177,17 @@ jobs:
           python - <<'PY'
           from PIL import Image
           source = Image.open("assets/west-vill-express-icon.jpg").convert("RGB")
-          # Recortar márgenes claros sin cortar la W, la V ni el carrito.
-          import numpy as np
-          pixels = np.asarray(source)
-          hi = pixels.max(axis=2).astype("int16")
-          lo = pixels.min(axis=2).astype("int16")
-          saturation = (hi - lo) / np.maximum(hi, 1)
-          mask = (saturation > 0.16) & (hi > 55)
-          ys, xs = np.where(mask)
-          if len(xs):
-              pad_x = max(8, int((xs.max()-xs.min()+1) * 0.10))
-              pad_y = max(8, int((ys.max()-ys.min()+1) * 0.10))
-              bounds = (max(0, xs.min()-pad_x), max(0, ys.min()-pad_y),
-                        min(source.width, xs.max()+pad_x+1), min(source.height, ys.max()+pad_y+1))
+          # Recortar márgenes claros con Pillow, sin dependencias adicionales.
+          hsv = source.convert("HSV")
+          saturation = hsv.getchannel("S")
+          mask = saturation.point(lambda value: 255 if value > 40 else 0)
+          bounds = mask.getbbox()
+          if bounds:
+              x0,y0,x1,y1 = bounds
+              pad_x = max(8, int((x1-x0) * 0.10))
+              pad_y = max(8, int((y1-y0) * 0.10))
+              bounds = (max(0,x0-pad_x), max(0,y0-pad_y),
+                        min(source.width,x1+pad_x), min(source.height,y1+pad_y))
               logo = source.crop(bounds)
           else:
               logo = source
