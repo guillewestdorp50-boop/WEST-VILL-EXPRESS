@@ -1,4 +1,4 @@
-name: Build WEST-VILL EXPRESS APK 1.1.1
+name: Build WEST-VILL EXPRESS APK 1.1.2
 
 concurrency:
   group: wve-android-apk
@@ -111,8 +111,7 @@ jobs:
           import android.graphics.Color;
           import android.os.Handler;
           import android.webkit.WebResourceRequest;
-          import android.webkit.JavascriptInterface;
-          import android.net.Uri;
+                    import android.net.Uri;
           public class MainActivity extends Activity {
               private WebView web;
               private FrameLayout root;
@@ -120,7 +119,6 @@ jobs:
               private ValueCallback<Uri[]> filePathCallback;
               private static final int FILE_CHOOSER_REQUEST = 7412;
               private final Handler splashHandler = new Handler();
-              private final Runnable splashTimeout = () -> hideSplash();
               private void hideSplash() {
                   if (splashLogo != null) {
                       splashLogo.animate().cancel();
@@ -128,11 +126,6 @@ jobs:
                           if (root != null && splashLogo != null) root.removeView(splashLogo);
                           splashLogo = null;
                       }).start();
-                  }
-              }
-              public class SplashBridge {
-                  @JavascriptInterface public void finishSplash() {
-                      runOnUiThread(() -> { splashHandler.removeCallbacks(splashTimeout); hideSplash(); });
                   }
               }
               @Override public void onCreate(Bundle saved) {
@@ -150,8 +143,7 @@ jobs:
                       (int)(getResources().getDisplayMetrics().widthPixels * 0.82f),
                       (int)(getResources().getDisplayMetrics().heightPixels * 0.72f), Gravity.CENTER);
                   root.addView(splashLogo, splashParams);
-                  web.addJavascriptInterface(new SplashBridge(), "WVEAndroid");
-                  splashHandler.postDelayed(splashTimeout, 25000);
+                  splashHandler.postDelayed(() -> hideSplash(), 3000);
                   WebSettings settings = web.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
@@ -211,7 +203,7 @@ jobs:
               "app/src/main/res/drawable-nodpi/west_vill_splash.jpg",
               quality=94, optimize=True)
           # El ícono usa solamente el emblema WV + carrito, sin el bloque de texto.
-          mark = source.crop((60, 160, 1024, 790))
+          mark = source.crop((70, 150, 900, 650))
           mark = ImageEnhance.Color(mark).enhance(0.92)
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
           for density, size in sizes.items():
