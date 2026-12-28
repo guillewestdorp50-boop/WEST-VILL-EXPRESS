@@ -41,20 +41,3 @@
 
 /* Selector de conversaciones dentro del chat principal: sin bandeja paralela */
 .seller-conversation-picker{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 0 8px;scrollbar-width:thin}.seller-conversation-picker[hidden]{display:none}.seller-conversation-choice{flex:none;border:1px solid #bdcbd7;border-radius:18px;background:#f8fafb;color:#47647e;padding:8px 13px;font:500 12px Inter,sans-serif}.seller-conversation-choice.active{background:#587d9d;color:#fff;border-color:#587d9d}
-
-/* Diario Bot: contacto y bitácora privada, integrada a la conversación */
-.diary-contact{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;margin:0 0 16px;border:1px solid #d5dfe7;border-radius:15px;background:linear-gradient(110deg,#f8fafc,#e9eff4);color:#304b62;box-shadow:0 2px 7px #26394b0b;cursor:pointer}
-.diary-bot-avatar{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:50%;background:#71869a;color:white;font-size:21px}
-.diary-contact-copy{flex:1;display:grid;gap:3px}.diary-contact-copy strong{font-size:12px;letter-spacing:.09em}.diary-contact-copy small{font-size:10px;color:#7a8996}.diary-contact-arrow{font-size:24px;color:#8297a8}
-.diary-view{background:linear-gradient(#edf0f3,#e7ebef);padding:18px 15px calc(12px + env(safe-area-inset-bottom));gap:12px;overflow:hidden}
-.diary-top{flex:none}.diary-top .back-access{margin-bottom:10px}.diary-top h2{margin:3px 0 4px;font-size:22px;color:#304b62}.diary-top p:last-child{margin:0;color:#718092;font-size:12px}
-.diary-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 1px 10px;overscroll-behavior:contain}
-.diary-entry{padding:13px 14px;border:1px solid #dce3e9;border-radius:14px;background:#fbfcfd;box-shadow:0 2px 7px #26394b08}
-.diary-entry.diary-auto{border-left:3px solid #91a9bd}.diary-entry.diary-note{border-left:3px solid #9c8bb8}
-.diary-entry-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.diary-entry-meta strong{font-size:11px;color:#4e6981}.diary-entry-meta time{font-size:9px;color:#8995a1;white-space:nowrap}
-.diary-entry p{margin:0;font-size:13px;line-height:1.5;color:#35495b;white-space:pre-wrap;overflow-wrap:anywhere}
-.diary-welcome{margin:auto;text-align:center;max-width:300px;padding:22px;color:#536779}.diary-welcome>span{display:grid;place-items:center;margin:0 auto 12px;width:48px;height:48px;border-radius:50%;background:#e1e9ef;color:#587d9d;font-size:24px}.diary-welcome strong{font-size:15px}.diary-welcome p{font-size:12px;line-height:1.6;color:#718092}
-.diary-composer{display:flex;align-items:flex-end;gap:8px;flex:none;padding:9px;background:#f8f9fa;border:1px solid #dce3e8;border-radius:16px}
-.diary-composer textarea{flex:1;min-width:0;resize:vertical;max-height:120px;border:1px solid #d7dfe6;border-radius:12px;background:#fff;padding:11px 12px;font:13px Inter;color:var(--ink);user-select:text;-webkit-user-select:text}
-.diary-composer .primary-button{min-height:40px;white-space:nowrap;padding:9px 12px}
-@media(min-width:760px){.diary-view{padding-left:clamp(24px,5vw,70px);padding-right:clamp(24px,5vw,70px)}}
