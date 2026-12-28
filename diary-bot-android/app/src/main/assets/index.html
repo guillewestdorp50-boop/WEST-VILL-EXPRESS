@@ -48,7 +48,7 @@
 </main>
 <script>
 (function(){
-const URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
+const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
 const REDIRECT="diarybot://auth/callback";
@@ -59,7 +59,7 @@ function showMessage(text,error=false){authMessage.textContent=text;authMessage.
 function clearMessage(){authMessage.classList.add("hidden");authMessage.textContent="";}
 function setMode(next){mode=next;clearMessage();$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("authTitle").textContent=mode==="login"?"Bienvenido de nuevo":"Creá tu cuenta";$("authSubtitle").textContent=mode==="login"?"Iniciá sesión para abrir tu diario y mantener tus recuerdos sincronizados.":"Registrate con tu correo. Te enviaremos un mensaje para confirmar la cuenta.";$("authSubmit").textContent=mode==="login"?"Entrar a mi diario":"Crear mi cuenta";$("forgot").classList.toggle("hidden",mode!=="login");$("password").autocomplete=mode==="login"?"current-password":"new-password";}
 function headers(token){return {"apikey":KEY,"Authorization":"Bearer "+(token||KEY),"Content-Type":"application/json"};}
-async function request(path,opts={}){const response=await fetch(URL+path,{...opts,headers:{...headers(opts.token),...(opts.headers||{})}});let data={};try{data=await response.json();}catch(_){}if(!response.ok){const msg=data.msg||data.message||data.error_description||data.error||"No se pudo completar la operación.";throw new Error(msg);}return data;}
+async function request(path,opts={}){const response=await fetch(SUPABASE_URL+path,{...opts,headers:{...headers(opts.token),...(opts.headers||{})}});let data={};try{data=await response.json();}catch(_){}if(!response.ok){const msg=data.msg||data.message||data.error_description||data.error||"No se pudo completar la operación.";throw new Error(msg);}return data;}
 async function auth(path,body){return request("/auth/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}
 function saveSession(s){session=s;localStorage.setItem(SESSION_KEY,JSON.stringify(s));}
 function clearSession(){session=null;user=null;localStorage.removeItem(SESSION_KEY);}
