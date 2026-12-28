@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private String pendingAuthUrl;
     private boolean pendingPrompt = false;
+    private boolean pageReady = false;
 
     private SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
 
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                pageReady = true;
                 deliverPendingAuthUrl();
                 deliverPendingPrompt();
             }
@@ -118,7 +120,7 @@ public class MainActivity extends Activity {
     }
 
     private void deliverPendingPrompt() {
-        if (!pendingPrompt || webView == null) return;
+        if (!pendingPrompt || webView == null || !pageReady) return;
         pendingPrompt = false;
         webView.post(() -> webView.evaluateJavascript(
                 "if(window.showDailyQuestionFromNative){window.showDailyQuestionFromNative();}else{window.__diaryReminderPending=true;}", null));
