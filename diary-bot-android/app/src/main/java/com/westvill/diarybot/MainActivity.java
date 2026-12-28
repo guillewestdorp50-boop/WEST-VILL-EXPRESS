@@ -5,6 +5,7 @@ import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.media.AudioAttributes;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -27,7 +28,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "diary_reminder";
-    private static final String CHANNEL = "diary_daily_reminder";
+    private static final String CHANNEL = "diary_daily_reminder_v2";
     private static final int REMINDER_ID = 7101;
     private static final long ONE_HOUR = 60L * 60L * 1000L;
     private WebView webView;
@@ -161,6 +162,12 @@ public class MainActivity extends Activity {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Recordatorio de DIARY BOT", NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("Te recuerda escribir en tu diario después de una hora sin entrar.");
             channel.enableVibration(true);
+            Uri soundUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.diary_reminder);
+            AudioAttributes audio = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            channel.setSound(soundUri, audio);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
