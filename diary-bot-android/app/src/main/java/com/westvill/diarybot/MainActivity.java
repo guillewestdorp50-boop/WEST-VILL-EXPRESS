@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.rgb(233,237,241));
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
