@@ -8,9 +8,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.media.AudioAttributes;
+import android.net.Uri;
 
 public class DiaryReminderReceiver extends BroadcastReceiver {
-    private static final String CHANNEL = "diary_daily_reminder";
+    private static final String CHANNEL = "diary_daily_reminder_v2";
     @Override public void onReceive(Context context, Intent intent) {
         if (!context.getSharedPreferences("diary_reminder", Context.MODE_PRIVATE).getBoolean("enabled", false)) return;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -18,6 +20,12 @@ public class DiaryReminderReceiver extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Recordatorio de DIARY BOT", NotificationManager.IMPORTANCE_HIGH);
             channel.enableVibration(true);
+            Uri soundUri = Uri.parse("android.resource://" + context.getPackageName() + "/" + R.raw.diary_reminder);
+            AudioAttributes audio = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            channel.setSound(soundUri, audio);
             manager.createNotificationChannel(channel);
         }
         Intent open = new Intent(context, MainActivity.class);
@@ -31,7 +39,8 @@ public class DiaryReminderReceiver extends BroadcastReceiver {
                 .setContentTitle("DIARY BOT")
                 .setContentText("¿Qué cosas nuevas han ocurrido hoy?")
                 .setStyle(new Notification.BigTextStyle().bigText("¿Qué cosas nuevas han ocurrido hoy?"))
-                .setContentIntent(pending).setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH);
+                .setContentIntent(pending).setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH)
+                .setSound(Uri.parse("android.resource://" + context.getPackageName() + "/" + R.raw.diary_reminder));
         manager.notify(7103, builder.build());
     }
 }
