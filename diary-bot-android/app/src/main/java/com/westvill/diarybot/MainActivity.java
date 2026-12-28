@@ -1,9 +1,20 @@
 package com.westvill.diarybot;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
@@ -11,19 +22,27 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.view.Window;
 import android.view.WindowManager;
-import android.content.Intent;
 import android.net.Uri;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    private static final String PREFS = "diary_reminder";
+    private static final String CHANNEL = "diary_daily_reminder";
+    private static final int REMINDER_ID = 7101;
+    private static final long ONE_HOUR = 60L * 60L * 1000L;
     private WebView webView;
     private String pendingAuthUrl;
+    private boolean pendingPrompt = false;
+
+    private SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pendingAuthUrl = getIntent() != null && getIntent().getData() != null
                 ? getIntent().getData().toString() : null;
+        if (getIntent() != null && getIntent().getBooleanExtra("diary_reminder", false)) pendingPrompt = true;
+        createNotificationChannel();
         Window w = getWindow();
         w.setStatusBarColor(Color.rgb(83,107,130));
         w.setNavigationBarColor(Color.rgb(248,250,251));
@@ -41,29 +60,24 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        webView.addJavascriptInterface(new ReminderBridge(), "DiaryNative");
         webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
+            @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 deliverPendingAuthUrl();
+                deliverPendingPrompt();
             }
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("diarybot".equals(uri.getScheme())) {
-                    pendingAuthUrl = uri.toString();
-                    deliverPendingAuthUrl();
-                    return true;
+                    pendingAuthUrl = uri.toString(); deliverPendingAuthUrl(); return true;
                 }
                 return false;
             }
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
                 if ("diarybot".equals(uri.getScheme())) {
-                    pendingAuthUrl = url;
-                    deliverPendingAuthUrl();
-                    return true;
+                    pendingAuthUrl = url; deliverPendingAuthUrl(); return true;
                 }
                 return false;
             }
@@ -73,37 +87,90 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private class ReminderBridge {
+        @JavascriptInterface public void setReminderEnabled(boolean enabled) {
+            prefs().edit().putBoolean("enabled", enabled).apply();
+            if (!enabled) cancelReminder();
+            else if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7102));
+            }
+        }
+    }
+
+    private void scheduleReminder() {
+        if (!prefs().getBoolean("enabled", false)) return;
+        prefs().edit().putLong("paused_at", System.currentTimeMillis()).apply();
+        Intent intent = new Intent(this, DiaryReminderReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(this, REMINDER_ID, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (alarm != null) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + ONE_HOUR, pi);
+    }
+
+    private void cancelReminder() {
+        Intent intent = new Intent(this, DiaryReminderReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(this, REMINDER_ID, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (alarm != null) alarm.cancel(pi);
+    }
+
+    private void deliverPendingPrompt() {
+        if (!pendingPrompt || webView == null) return;
+        pendingPrompt = false;
+        webView.post(() -> webView.evaluateJavascript(
+                "if(window.showDailyQuestionFromNative){window.showDailyQuestionFromNative();}else{window.__diaryReminderPending=true;}", null));
+    }
+
     private void deliverPendingAuthUrl() {
         if (webView == null || pendingAuthUrl == null) return;
-        final String callback = pendingAuthUrl;
-        pendingAuthUrl = null;
+        final String callback = pendingAuthUrl; pendingAuthUrl = null;
         webView.post(() -> webView.evaluateJavascript(
                 "if(window.handleAuthCallback){window.handleAuthCallback(" + JSONObject.quote(callback) + ");}", null));
     }
 
-    @Override
-    protected void onNewIntent(Intent intent) {
+    @Override protected void onPause() {
+        scheduleReminder();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        long pausedAt = prefs().getLong("paused_at", 0L);
+        if (pausedAt > 0L && System.currentTimeMillis() - pausedAt >= ONE_HOUR &&
+                prefs().getBoolean("enabled", false)) pendingPrompt = true;
+        prefs().edit().remove("paused_at").apply();
+        cancelReminder();
+        deliverPendingPrompt();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getData() != null) {
-            pendingAuthUrl = intent.getData().toString();
-            deliverPendingAuthUrl();
+        if (intent != null && intent.getData() != null) pendingAuthUrl = intent.getData().toString();
+        if (intent != null && intent.getBooleanExtra("diary_reminder", false)) pendingPrompt = true;
+        deliverPendingAuthUrl(); deliverPendingPrompt();
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "Recordatorio de DIARY BOT", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Te recuerda escribir en tu diario después de una hora sin entrar.");
+            channel.enableVibration(true);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
         }
     }
 
-    @Override
-    public void onBackPressed() {
+    @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
-    @Override
-    protected void onDestroy() {
-        if (webView != null) {
-            webView.loadUrl("about:blank");
-            webView.destroy();
-            webView = null;
-        }
+    @Override protected void onDestroy() {
+        if (webView != null) { webView.loadUrl("about:blank"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
