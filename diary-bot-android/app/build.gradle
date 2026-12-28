@@ -35,3 +35,16 @@ android {
         }
     }
 }
+
+// Make the user's original DIARY BOT reminder sound available as an Android raw resource.
+android.sourceSets.main.res.srcDir("$buildDir/generated/res")
+
+tasks.register("copyDiaryReminderSound", Copy) {
+    from(file("src/main/assets/I'm innocent .mp3"))
+    into("$buildDir/generated/res/raw")
+    rename { "diary_reminder.mp3" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyDiaryReminderSound")
+}
