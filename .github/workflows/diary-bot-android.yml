@@ -33,13 +33,32 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build standalone APK
+      - name: Restore permanent signing key
+        env:
+          DIARYBOT_KEYSTORE_BASE64: ${{ secrets.DIARYBOT_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$DIARYBOT_KEYSTORE_BASE64" || { echo "Missing DIARYBOT_KEYSTORE_BASE64 repository secret"; exit 1; }
+          echo "$DIARYBOT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/diary-bot-release.jks"
+      - name: Build signed release APK
         working-directory: diary-bot-android
-        run: gradle --no-daemon assembleDebug
-      - name: Upload DIARY BOT APK
+        env:
+          DIARYBOT_KEYSTORE_PATH: ${{ runner.temp }}/diary-bot-release.jks
+          DIARYBOT_STORE_PASSWORD: ${{ secrets.DIARYBOT_STORE_PASSWORD }}
+          DIARYBOT_KEY_ALIAS: ${{ secrets.DIARYBOT_KEY_ALIAS }}
+          DIARYBOT_KEY_PASSWORD: ${{ secrets.DIARYBOT_KEY_PASSWORD }}
+        run: |
+          test -n "$DIARYBOT_STORE_PASSWORD"
+          test -n "$DIARYBOT_KEY_ALIAS"
+          test -n "$DIARYBOT_KEY_PASSWORD"
+          gradle --no-daemon assembleRelease
+      - name: Verify APK signature
+        run: |
+          APK="diary-bot-android/app/build/outputs/apk/release/app-release.apk"
+          apksigner verify --verbose --print-certs "$APK"
+      - name: Upload DIARY BOT signed APK
         uses: actions/upload-artifact@v4
         with:
           name: DIARY-BOT-APK
-          path: diary-bot-android/app/build/outputs/apk/debug/app-debug.apk
+          path: diary-bot-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
