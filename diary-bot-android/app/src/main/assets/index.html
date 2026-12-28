@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#71869a">
+<title>DIARY BOT</title>
+<style>
+:root{color-scheme:light;--header:#71869a;--header-dark:#536b82;--page:#e9edf1;--ink:#253342;--muted:#718092;--accent:#587d9d;--line:#d8e0e7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--page)}body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}.app-shell{height:100%;display:flex;flex-direction:column;overflow:hidden}.header{min-height:76px;flex:none;background:var(--header);color:white;display:flex;align-items:center;padding:10px 17px;gap:12px;box-shadow:0 2px 8px #26394b20}.avatar{width:46px;height:46px;border-radius:50%;background:#e9edf1;color:var(--header-dark);display:grid;place-items:center;font-weight:700;font-size:21px;border:2px solid #ffffffaa}.head-copy{flex:1}.head-copy h1{font-size:15px;letter-spacing:.06em;margin:0 0 5px}.head-copy p{font-size:11px;margin:0;color:#edf2f6}.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#a8e1ba;margin-right:5px}.privacy{font-size:10px;border:1px solid #ffffff77;padding:6px 9px;border-radius:18px}.diary{flex:1;min-height:0;display:flex;flex-direction:column;padding:18px 15px calc(12px + env(safe-area-inset-bottom));gap:12px;background:linear-gradient(#edf0f3,#e7ebef)}.top{flex:none}.eyebrow{font-size:10px;letter-spacing:.14em;font-weight:700;color:#72869a;margin:0}.top h2{margin:3px 0 4px;font-size:22px;color:#304b62}.top p:last-child{margin:0;color:#718092;font-size:12px}.toolbar{display:flex;gap:8px;align-items:center}.search{flex:1;min-width:0;border:1px solid #d7dfe6;border-radius:20px;background:white;padding:10px 13px;font:13px inherit;outline:none;user-select:text;-webkit-user-select:text}.count{font-size:10px;color:#788797;white-space:nowrap}.list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 1px 10px;overscroll-behavior:contain}.entry{padding:13px 14px;border:1px solid #dce3e9;border-radius:14px;background:#fbfcfd;box-shadow:0 2px 7px #26394b08;border-left:3px solid #9c8bb8}.entry-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.entry-meta strong{font-size:11px;color:#4e6981}.entry-meta time{font-size:9px;color:#8995a1;white-space:nowrap}.entry p{margin:0;font-size:13px;line-height:1.5;color:#35495b;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.entry-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}.small-btn{border:1px solid #d3dde5;border-radius:15px;background:#f7f9fb;color:#58718a;padding:6px 10px;font:11px inherit}.welcome{margin:auto;text-align:center;max-width:300px;padding:22px;color:#536779}.welcome span{display:grid;place-items:center;margin:0 auto 12px;width:48px;height:48px;border-radius:50%;background:#e1e9ef;color:#587d9d;font-size:24px}.welcome strong{font-size:15px}.welcome p{font-size:12px;line-height:1.6;color:#718092}.composer{display:flex;align-items:flex-end;gap:8px;flex:none;padding:9px;background:#f8f9fa;border:1px solid #dce3e8;border-radius:16px}.composer textarea{flex:1;min-width:0;resize:none;max-height:120px;border:1px solid #d7dfe6;border-radius:12px;background:#fff;padding:11px 12px;font:13px inherit;color:var(--ink);user-select:text;-webkit-user-select:text;outline:none}.save{min-height:40px;white-space:nowrap;padding:9px 12px;border:0;border-radius:22px;background:#587d9d;color:white;font-weight:600;font-size:12px}.foot{font-size:9px;text-align:center;color:#8995a1;padding-bottom:2px}
+@media(min-width:760px){.diary{padding-left:clamp(24px,5vw,70px);padding-right:clamp(24px,5vw,70px)}.list{max-width:900px;width:100%;align-self:center}.toolbar,.composer,.top{max-width:900px;width:100%;align-self:center}}
+</style>
+</head>
+<body>
+<main class="app-shell">
+<header class="header"><div class="avatar">✎</div><div class="head-copy"><h1>DIARY BOT</h1><p><span class="online-dot"></span> Tu bitácora personal y privada</p></div><span class="privacy">PRIVADO</span></header>
+<section class="diary">
+<div class="top"><p class="eyebrow">TU ESPACIO PRIVADO</p><h2>DIARIO BOT</h2><p>Guardá tus recuerdos y registrá lo importante.</p></div>
+<div class="toolbar"><input class="search" id="search" type="search" placeholder="Buscar en tu diario…" aria-label="Buscar en tu diario"><span class="count" id="count">0 entradas</span></div>
+<div class="list" id="list" aria-live="polite"></div>
+<form class="composer" id="form"><textarea id="note" maxlength="4000" rows="2" placeholder="Escribí un recuerdo o una nota personal…" aria-label="Escribí una nota para tu diario" required></textarea><button class="save" type="submit">Guardar nota</button></form>
+<div class="foot">Tus notas se guardan en este dispositivo. No se envían a ningún servidor.</div>
+</section>
+</main>
+<script>
+(function(){
+const KEY="diary_bot_private_entries_v1";
+const list=document.getElementById("list"),form=document.getElementById("form"),note=document.getElementById("note"),search=document.getElementById("search"),count=document.getElementById("count");
+let entries=[];
+try{entries=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(entries))entries=[];}catch(_){entries=[];}
+function persist(){localStorage.setItem(KEY,JSON.stringify(entries));}
+function dateLabel(value){const d=new Date(value);return new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(d);}
+function render(){
+ const term=search.value.trim().toLocaleLowerCase("es-AR");
+ const shown=entries.filter(e=>!term||e.body.toLocaleLowerCase("es-AR").includes(term));
+ count.textContent=entries.length+" "+(entries.length===1?"entrada":"entradas");
+ list.innerHTML="";
+ if(!shown.length){const w=document.createElement("div");w.className="welcome";const icon=document.createElement("span");icon.textContent="✦";const title=document.createElement("strong");title.textContent=entries.length?"No encontré coincidencias.":"Hola, soy Diario Bot.";const p=document.createElement("p");p.textContent=entries.length?"Probá con otra palabra.":"Este es tu espacio personal. Escribí tus recuerdos y notas: van a quedar guardados acá, ordenados por fecha.";w.append(icon,title,p);list.append(w);return;}
+ for(const e of shown){const card=document.createElement("article");card.className="entry";const meta=document.createElement("div");meta.className="entry-meta";const label=document.createElement("strong");label.textContent=e.title||"Nota personal";const time=document.createElement("time");time.textContent=dateLabel(e.createdAt);meta.append(label,time);const body=document.createElement("p");body.textContent=e.body;const actions=document.createElement("div");actions.className="entry-actions";const edit=document.createElement("button");edit.type="button";edit.className="small-btn";edit.textContent="Editar";edit.addEventListener("click",()=>editEntry(e.id));const del=document.createElement("button");del.type="button";del.className="small-btn";del.textContent="Eliminar";del.addEventListener("click",()=>deleteEntry(e.id));actions.append(edit,del);card.append(meta,body,actions);list.append(card);}
+}
+function editEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;const updated=prompt("Editar nota personal:",e.body);if(updated===null)return;const body=updated.trim();if(!body){alert("La nota no puede quedar vacía.");return;}e.body=body;e.updatedAt=new Date().toISOString();persist();render();}
+function deleteEntry(id){if(!confirm("¿Eliminar esta entrada del diario? Esta acción no se puede deshacer."))return;entries=entries.filter(x=>x.id!==id);persist();render();}
+form.addEventListener("submit",e=>{e.preventDefault();const body=note.value.trim();if(!body)return;entries.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:"Nota personal",body,createdAt:new Date().toISOString()});persist();note.value="";render();list.scrollTop=0;});
+search.addEventListener("input",render);
+render();
+})();
+</script>
+</body>
+</html>
