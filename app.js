@@ -9,46 +9,11 @@ const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",ma
 const timeNow=()=>new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date());
 function addMessage(text,kind="incoming",id="",createdAt=null,clientMessageId=""){const row=document.createElement("div");row.className="message-row "+kind;if(id)row.dataset.id=String(id);if(clientMessageId)row.dataset.clientMessageId=clientMessageId;const bubble=document.createElement("div");bubble.className="bubble";const content=document.createElement("span");content.className="bubble-text";content.textContent=text;bubble.append(content);const tools=document.createElement("div");tools.className="bubble-tools";const time=document.createElement("span");time.className="message-time";time.textContent=createdAt?new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(createdAt)):timeNow();const copy=document.createElement("button");copy.className="copy-message";copy.type="button";copy.title="Copiar mensaje";copy.setAttribute("aria-label","Copiar mensaje");copy.textContent="▢";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(text);copy.textContent="✓";setTimeout(()=>copy.textContent="▢",1100);}catch{showModal("No se pudo copiar","El dispositivo no permitió acceder al portapapeles.",()=>{},"Entendido");}});tools.append(time,copy);bubble.append(tools);row.append(bubble);conversation.insertBefore(row,$("#quickActions"));conversation.scrollTop=conversation.scrollHeight;return row;}
 function showModal(title,message,onConfirm=()=>{},confirmLabel="Aceptar"){ $("#modalTitle").textContent=title;$("#modalText").textContent=message;$("#modalConfirm").textContent=confirmLabel;$("#appModal").hidden=false;const confirm=$("#modalConfirm");const cancel=$("#modalCancel");const close=()=>{$("#appModal").hidden=true;confirm.onclick=null;cancel.onclick=null;};confirm.onclick=()=>{close();onConfirm();};cancel.onclick=close;}
-function diaryOwnerId(){return sellerUser?.id||currentClientProfile?.id||null;}
-async function recordDiaryMessages(messages,userId=diaryOwnerId()){
-  if(!userId||!Array.isArray(messages)||!messages.length)return;
-  const rows=messages.filter(m=>m&&m.id&&m.body).map(m=>({user_id:userId,entry_type:"message",title:m.sender_id===userId?"Mensaje enviado":"Mensaje recibido",body:String(m.body).slice(0,4000),source_message_id:Number(m.id),created_at:m.created_at||new Date().toISOString()}));
-  if(!rows.length)return;
-  const {error}=await wveClient.from("wve_diary_entries").upsert(rows,{onConflict:"user_id,source_message_id",ignoreDuplicates:true});
-  if(error)console.warn("No se pudo actualizar Diario Bot:",error.message);
-}
-async function loadDiaryEntries(){
-  const root=$("#diaryList"),userId=diaryOwnerId();if(!root||!userId)return;
-  root.innerHTML='<p class="empty-state">Cargando tu diario…</p>';
-  const {data,error}=await wveClient.from("wve_diary_entries").select("id,entry_type,title,body,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(300);
-  if(error){root.innerHTML='<p class="empty-state">No se pudo abrir tu diario. Revisá la conexión e intentá de nuevo.</p>';return;}
-  root.innerHTML="";
-  if(!data?.length){root.innerHTML='<div class="diary-welcome"><span>✦</span><strong>Hola, soy Diario Bot.</strong><p>Voy a guardar acá tus conversaciones importantes. También podés escribir tus propios recuerdos y notas.</p></div>';return;}
-  for(const entry of data){
-    const card=document.createElement("article");card.className="diary-entry "+(entry.entry_type==="note"?"diary-note":"diary-auto");
-    const meta=document.createElement("div");meta.className="diary-entry-meta";
-    const title=document.createElement("strong");title.textContent=entry.title||"Registro";
-    const date=document.createElement("time");date.dateTime=entry.created_at;date.textContent=new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(entry.created_at));
-    meta.append(title,date);
-    const body=document.createElement("p");body.textContent=entry.body;
-    card.append(meta,body);root.append(card);
-  }
-}
-$("#openDiaryBot")?.addEventListener("click",()=>{showView("diary");loadDiaryEntries();});
-$("#diaryBack")?.addEventListener("click",()=>showView("chat"));
-$("#diaryForm")?.addEventListener("submit",async e=>{
-  e.preventDefault();const userId=diaryOwnerId(),field=$("#diaryInput"),body=field.value.trim();if(!userId||!body)return;
-  const button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
-  const {error}=await wveClient.from("wve_diary_entries").insert({user_id:userId,entry_type:"note",title:"Nota personal",body});
-  button.disabled=false;
-  if(error){showModal("No se pudo guardar","Tu nota no se guardó. Revisá la conexión e intentá otra vez.",()=>{},"Entendido");return;}
-  field.value="";await loadDiaryEntries();
-});
 async function api(path,options={}){const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","X-Customer-Key":customerKey,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"No se pudo completar la operación");return data;}
 let sendingMessage=false,lastClientMessageId=0,syncingMessages=false,activeSellerClientId=null;
 async function send(text){const clean=String(text||"").trim();if(!clean||sendingMessage)return;if(sellerUser){if(!activeSellerClientId){sellerStatus("Todavía no hay una conversación de cliente seleccionada.");return;}sendingMessage=true;const sendButton=form.querySelector('button[type="submit"]');if(sendButton)sendButton.disabled=true;try{const clientMessageId=crypto.randomUUID();const {error}=await wveClient.from("wve_messages").insert({seller_id:sellerUser.id,client_id:activeSellerClientId,sender_id:sellerUser.id,body:clean,client_message_id:clientMessageId});if(error)throw error;input.value="";await loadSellerMessages();}catch(e){sellerStatus("No se pudo enviar el mensaje: "+(e.message||"Revisá la conexión."));}finally{sendingMessage=false;if(sendButton)sendButton.disabled=false;}return;}if(!currentClientProfile)return;sendingMessage=true;const sendButton=form.querySelector('button[type="submit"]');if(sendButton)sendButton.disabled=true;try{const clientMessageId=crypto.randomUUID();const payload={seller_id:currentClientProfile.seller_id,client_id:currentClientProfile.id,sender_id:currentClientProfile.id,body:clean,client_message_id:clientMessageId};let {data,error}=await wveClient.from("wve_messages").insert(payload).select("id,sender_id,body,created_at,client_message_id").single();if(error&&error.code==="23505"){const existing=await wveClient.from("wve_messages").select("id,sender_id,body,created_at,client_message_id").eq("client_message_id",clientMessageId).single();if(existing.error)throw error;data=existing.data;}else if(error)throw error;input.value="";if(!conversation.querySelector('[data-id="'+data.id+'"]'))addMessage(data.body,"outgoing",data.id,data.created_at,data.client_message_id);lastClientMessageId=Math.max(lastClientMessageId,Number(data.id)||0);await syncMessages();if($("#chatStatus"))$("#chatStatus").textContent="";}catch(e){if($("#chatStatus"))$("#chatStatus").textContent="No se pudo enviar el mensaje: "+(e.message||"Revisá tu conexión e intentá nuevamente.");}finally{sendingMessage=false;if(sendButton)sendButton.disabled=false;}}
 form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
-async function syncMessages(){if(!currentClientProfile||syncingMessages)return;syncingMessages=true;try{let cursor=lastClientMessageId;for(;;){let q=wveClient.from("wve_messages").select("id,sender_id,body,created_at,client_message_id").eq("client_id",currentClientProfile.id).eq("seller_id",currentClientProfile.seller_id).order("id",{ascending:true}).range(0,499);if(cursor)q=q.gt("id",cursor);const {data,error}=await q;if(error)throw error;for(const m of data||[]){if(!conversation.querySelector('[data-id="'+m.id+'"]'))addMessage(m.body,m.sender_id===currentClientProfile.id?"outgoing":"incoming",m.id,m.created_at,m.client_message_id);cursor=Math.max(cursor,Number(m.id)||0);}lastClientMessageId=Math.max(lastClientMessageId,cursor);if(data?.length)void recordDiaryMessages(data,currentClientProfile.id);if(!data||data.length<500)break;}}catch(e){if($("#chatStatus"))$("#chatStatus").textContent="No se pudieron actualizar los mensajes: "+(e.message||"Revisá tu conexión.");}finally{syncingMessages=false;}}
+async function syncMessages(){if(!currentClientProfile||syncingMessages)return;syncingMessages=true;try{let cursor=lastClientMessageId;for(;;){let q=wveClient.from("wve_messages").select("id,sender_id,body,created_at,client_message_id").eq("client_id",currentClientProfile.id).eq("seller_id",currentClientProfile.seller_id).order("id",{ascending:true}).range(0,499);if(cursor)q=q.gt("id",cursor);const {data,error}=await q;if(error)throw error;for(const m of data||[]){if(!conversation.querySelector('[data-id="'+m.id+'"]'))addMessage(m.body,m.sender_id===currentClientProfile.id?"outgoing":"incoming",m.id,m.created_at,m.client_message_id);cursor=Math.max(cursor,Number(m.id)||0);}lastClientMessageId=Math.max(lastClientMessageId,cursor);if(!data||data.length<500)break;}}catch(e){if($("#chatStatus"))$("#chatStatus").textContent="No se pudieron actualizar los mensajes: "+(e.message||"Revisá tu conexión.");}finally{syncingMessages=false;}}
 const quick=$("#quickActions");quick.addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;if(b.dataset.action==="catalog"){showView("catalog");return;}const q=b.dataset.action==="hours"?"Quiero consultar los horarios y la atención.":"Quiero hablar con alguien de la tienda.";send(q);});
 let products=[];
 async function loadProducts(){const grid=$("#productGrid");grid.innerHTML='<p class="empty-state">Cargando productos…</p>';try{const {data,error}=await wveClient.from("wve_products").select("id,name,description,price_cents,category,photo_data,available").eq("available",true).order("created_at",{ascending:false});if(error)throw error;products=data||[];renderProducts();}catch(e){try{const data=await api("/products");products=data.products||[];renderProducts();}catch{grid.innerHTML='<p class="empty-state">No pudimos cargar el catálogo. Probá actualizar.</p>';}}}
@@ -132,7 +97,7 @@ async function loadSellerMessages(){
       all.push(...(data||[]));for(const m of data||[])cursor=Math.max(cursor,Number(m.id)||0);
       if(!data||data.length<500)break;
     }
-    sellerMessageCache=all;void recordDiaryMessages(all,sellerUser.id);
+    sellerMessageCache=all;
     const ids=[...new Set(all.map(m=>m.client_id))];
     sellerClientNames=new Map();
     if(ids.length){const {data,error}=await wveClient.from("wve_profiles").select("id,display_name").in("id",ids);if(error)throw error;sellerClientNames=new Map((data||[]).map(p=>[p.id,p.display_name||"Cliente"]));}
