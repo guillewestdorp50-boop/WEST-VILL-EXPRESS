@@ -35,22 +35,23 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Restore permanent signing key
         env:
-          DIARYBOT_KEYSTORE_BASE64: ${{ secrets.DIARYBOT_KEYSTORE_BASE64 }}
+          DIARYBOT_SIGNING_BUNDLE: ${{ secrets.DIARYBOT_SIGNING_BUNDLE }}
         run: |
-          test -n "$DIARYBOT_KEYSTORE_BASE64" || { echo "Missing DIARYBOT_KEYSTORE_BASE64 repository secret"; exit 1; }
-          echo "$DIARYBOT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/diary-bot-release.jks"
+          test -n "$DIARYBOT_SIGNING_BUNDLE" || { echo "Missing DIARYBOT_SIGNING_BUNDLE repository secret"; exit 1; }
+          echo "$DIARYBOT_SIGNING_BUNDLE" | base64 --decode > "$RUNNER_TEMP/diary-bot-signing.json"
+          jq -r .keystore_base64 "$RUNNER_TEMP/diary-bot-signing.json" | base64 --decode > "$RUNNER_TEMP/diary-bot-release.jks"
+          echo "::add-mask::$(jq -r .store_password "$RUNNER_TEMP/diary-bot-signing.json")"
+          echo "::add-mask::$(jq -r .key_password "$RUNNER_TEMP/diary-bot-signing.json")"
+          {
+            echo "DIARYBOT_KEYSTORE_PATH=$RUNNER_TEMP/diary-bot-release.jks"
+            echo "DIARYBOT_STORE_PASSWORD=$(jq -r .store_password "$RUNNER_TEMP/diary-bot-signing.json")"
+            echo "DIARYBOT_KEY_ALIAS=$(jq -r .key_alias "$RUNNER_TEMP/diary-bot-signing.json")"
+            echo "DIARYBOT_KEY_PASSWORD=$(jq -r .key_password "$RUNNER_TEMP/diary-bot-signing.json")"
+          } >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/diary-bot-signing.json"
       - name: Build signed release APK
         working-directory: diary-bot-android
-        env:
-          DIARYBOT_KEYSTORE_PATH: ${{ runner.temp }}/diary-bot-release.jks
-          DIARYBOT_STORE_PASSWORD: ${{ secrets.DIARYBOT_STORE_PASSWORD }}
-          DIARYBOT_KEY_ALIAS: ${{ secrets.DIARYBOT_KEY_ALIAS }}
-          DIARYBOT_KEY_PASSWORD: ${{ secrets.DIARYBOT_KEY_PASSWORD }}
-        run: |
-          test -n "$DIARYBOT_STORE_PASSWORD"
-          test -n "$DIARYBOT_KEY_ALIAS"
-          test -n "$DIARYBOT_KEY_PASSWORD"
-          gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease
       - name: Verify APK signature
         run: |
           APK="diary-bot-android/app/build/outputs/apk/release/app-release.apk"
