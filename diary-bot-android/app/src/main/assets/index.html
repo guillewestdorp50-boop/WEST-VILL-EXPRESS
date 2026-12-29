@@ -286,10 +286,10 @@ async function refreshDiaryMessages(){
  }catch(_){}
 }
 function analyzeMessageTone(message){
- const t=String(message||"").toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\\u0300-\\u036f]/g," ");
- const aggressive=[/\\b(imbecil|idiota|estupido|inutil|basura|forro|pelotudo|boludo de mierda|hijo de puta|la concha de tu madre)\\b/,/\\b(callate|cerra la boca|te odio|no te soporto|sos una mierda|sos un desastre|no servis para nada)\\b/,/\\b(ojala te pase algo|te voy a matar|te voy a hacer mierda)\\b/];
- const apology=/\\b(perdon|disculpame|lo siento|me equivoque|no quise lastimarte|tenes razon)\\b/.test(t);
- const positive=/\\b(gracias|te quiero|te aprecio|me alegra|me haces feliz|me encanta|estoy orgulloso|bien hecho|te felicito|conta conmigo|te extrane)\\b/.test(t)||/[❤💙💚💛💜🥰😊😘]/u.test(message);
+ const t=String(message||"").toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\u0300-\u036f]/g," ");
+ const aggressive=[/\b(imbecil|idiota|estupido|inutil|basura|forro|pelotudo|boludo de mierda|hijo de puta|la concha de tu madre)\b/,/\b(callate|cerra la boca|te odio|no te soporto|sos una mierda|sos un desastre|no servis para nada)\b/,/\b(ojala te pase algo|te voy a matar|te voy a hacer mierda)\b/];
+ const apology=/\b(perdon|disculpame|lo siento|me equivoque|no quise lastimarte|tenes razon)\b/.test(t);
+ const positive=/\b(gracias|te quiero|te aprecio|me alegra|me haces feliz|me encanta|estoy orgulloso|bien hecho|te felicito|conta conmigo|te extrane)\b/.test(t)||/[❤💙💚💛💜🥰😊😘]/u.test(message);
  if(aggressive.some(r=>r.test(t))&&!apology)return {tone:"aggressive",label:"Eso pudo dolerle. El vínculo se resiente."};
  if(apology)return {tone:"positive",label:"Intentaste reparar la conversación. Eso ayuda."};
  if(positive)return {tone:"positive",label:"Le hizo bien lo que dijiste. El vínculo mejora."};
