@@ -59,6 +59,32 @@
 .hidden{display:none!important}
 
 .photo-picker-wrap{margin:12px 0 4px;text-align:left}.photo-picker-label{display:block;font-size:10px;letter-spacing:.12em;font-weight:800;color:#748797;margin-bottom:7px}.photo-file-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.photo-picker{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #d5e2e9;border-radius:22px;background:#edf4f7;color:#52758c;padding:11px 14px;font:600 12px inherit;text-align:left}.photo-picker-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#d4e8f1;color:#4c86a6;font-size:20px;line-height:1}.photo-picker:active{background:#e1edf3}.photo-picker-hint{font-size:10px;color:#8a99a4;margin:6px 2px 0}
+
+/* DIARY BOT 1.2.0 · chat responsive y navegación estable */
+html,body{min-height:0;overscroll-behavior:none}
+.app-shell{height:var(--diary-visible-height,100dvh);min-height:0;position:relative;overflow:hidden}
+.contacts-view{position:relative;flex:1 1 0;min-height:0;height:0;overflow:hidden}
+.contacts-list{flex:1 1 0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+.contact-row{width:100%;min-width:0;gap:10px;padding:11px 13px}
+.contact-copy{flex:1 1 0;min-width:0;overflow:hidden}
+.contact-copy strong{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.contact-copy span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;line-height:1.35}
+.contact-time{flex:none;white-space:nowrap}
+.chat-view{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;width:100%;height:auto;min-height:0;max-height:100%;overflow:hidden;background:#e9eff3}
+.chat-view.hidden{display:none!important}
+.chat-head{flex:0 0 auto;min-width:0;gap:clamp(5px,1.8vw,10px);padding:8px clamp(7px,2.5vw,14px);padding-top:max(8px,env(safe-area-inset-top))}
+.chat-head .contact-avatar{flex:0 0 38px;width:38px;height:38px}
+.chat-head-copy{flex:1 1 0;min-width:0;overflow:hidden}
+.chat-head-copy strong{font-size:clamp(12px,3.5vw,14px);line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.chat-head-copy span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-details{min-width:0;min-height:34px;padding:7px 9px;font-size:9px;flex:0 0 auto}
+.chat-messages{flex:1 1 0;min-height:0;height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px clamp(8px,2.8vw,14px) 14px;gap:8px}
+.chat-bubble{max-width:min(88%,620px);min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:clamp(12px,3.5vw,14px);line-height:1.48;padding:9px 11px}
+.chat-bubble>div{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.chat-compose{flex:0 0 auto;min-width:0;align-items:flex-end;padding:8px;gap:7px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#f8fafb}
+.chat-compose textarea{flex:1 1 0;width:0;min-width:0;min-height:40px;max-height:25dvh;resize:none;overflow-y:auto;padding:10px 11px;font-size:14px;line-height:1.35}
+.chat-compose button{flex:0 0 auto;min-height:40px;padding:0 13px;white-space:nowrap}
+@media(max-width:360px){.chat-head{gap:5px}.chat-head .contact-avatar{width:32px;height:32px;flex-basis:32px}.chat-back{padding:5px}.chat-details{padding:6px 7px;font-size:8px}}
 </style>
 </head>
 <body>
@@ -119,7 +145,7 @@
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.1.9";
+const APP_VERSION="1.2.0";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
