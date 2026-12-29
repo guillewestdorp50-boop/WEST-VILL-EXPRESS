@@ -1,0 +1,1 @@
+drop policy if exists "Diary Bot users mark received messages read" on public.diary_bot_messages;
