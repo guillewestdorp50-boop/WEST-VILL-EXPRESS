@@ -280,7 +280,8 @@ async function refreshDiaryMessages(){
   const box=$("chatMessages");box.innerHTML="";
   messages.forEach(function(m){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const body=document.createElement("div");body.textContent=m.body;const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(body,meta);if(m.tone_label){const reaction=document.createElement("span");reaction.className="chat-tone";reaction.textContent=m.tone_label;bubble.append(reaction);}box.append(bubble);});
   box.scrollTop=box.scrollHeight;
-  const unread=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id");
+  const unread=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id,sender_id,tone");
+  for(const m of unread){if(m.tone)await recordInteraction(m.sender_id,m.tone);}
   if(unread.length)await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null",{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})});
   checkDiaryUnread();
  }catch(_){}
