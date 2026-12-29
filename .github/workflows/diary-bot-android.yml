@@ -1,5 +1,5 @@
 name: Build DIARY BOT APK
-# Contact Details photo rendering and profile layout fix
+# Build, sign, archive and publish the current public installer for in-app updates
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
       - ".github/workflows/diary-bot-android.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -64,5 +64,16 @@ jobs:
           path: diary-bot-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
-
-# Rebuild DIARY BOT after latest Details and contact-photo fixes
+      - name: Publish permanent DIARY BOT installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" diary-bot-android/app/build.gradle | head -n1)
+          test -n "$VERSION" || { echo "Could not read app version"; exit 1; }
+          APK="diary-bot-android/app/build/outputs/apk/release/app-release.apk"
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK#DIARY-BOT-$VERSION.apk" --clobber
+          else
+            gh release create "$TAG" "$APK#DIARY-BOT-$VERSION.apk" --title "DIARY BOT $VERSION" --notes "Instalador oficial firmado de DIARY BOT $VERSION. Las actualizaciones se anuncian dentro de la aplicación."
+          fi
