@@ -294,7 +294,7 @@ $("chatForm").addEventListener("submit",async function(e){
  }catch(err){alert("No se pudo enviar el mensaje: "+err.message);}finally{button.disabled=false;}
 });
 $("chatBack").addEventListener("click",function(){if(chatPoll)clearInterval(chatPoll);activeConversation=null;$("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");});
-async async function showDiaryDetails(contact){
+async function showDiaryDetails(contact){
  const own=!contact||contact.user_id===user.id;const c=contact||ownProfile;
  $("detailsName").textContent=c.display_name;$("detailsBio").textContent=c.bio||"";
  const av=$("detailsAvatar");av.innerHTML="";av.classList.remove("hidden");av.style.display="grid";if(c.avatar_url){av.style.display="block";const im=document.createElement("img");im.src=c.avatar_url;im.alt="Foto de "+(c.display_name||"contacto");im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block";av.appendChild(im);}else{av.textContent="✎";} $("detailsBook").classList.add("hidden");
