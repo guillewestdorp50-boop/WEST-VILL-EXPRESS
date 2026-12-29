@@ -16,7 +16,7 @@
 .main-nav{display:flex;gap:8px;padding:10px 16px;background:#f5f8fa;border-bottom:1px solid #e3eaf0}
 .main-nav button{flex:1;border:1px solid #d9e3ea;background:#fff;color:#647789;border-radius:20px;padding:10px;font-size:12px;font-weight:700}
 .main-nav button.active{background:#dcecf6;border-color:#b7d2e3;color:#345c78}
-.contacts-view{min-height:calc(100dvh - 150px);background:#f3f6f8;padding:0 0 18px}
+.contacts-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#f3f6f8;padding:0}.contacts-heading{flex:none;padding:12px 16px 8px}.contacts-list{flex:1;min-height:0;overflow:auto}.chat-view{flex:1;min-height:0;height:100%;overflow:hidden}.chat-messages{flex:1;min-height:0;padding:10px 9px;gap:6px}.chat-bubble{max-width:78%;padding:8px 10px;font-size:12px;line-height:1.38;border-radius:13px}.chat-head{flex:none;padding:6px 9px;gap:7px}.chat-head .contact-avatar{width:36px;height:36px;flex-basis:36px}.chat-back{padding:6px;font-size:19px}.chat-details{min-width:76px;min-height:34px;padding:7px 9px;font-size:10px}.chat-compose{flex:none;padding:7px;gap:6px}.chat-compose textarea{min-height:36px;max-height:72px;padding:8px 10px;font-size:12px}.chat-compose button{min-height:36px;padding:0 13px;font-size:12px}.chat-tone-indicator{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;font-weight:700;color:#5a9b6a}.chat-tone-indicator.positive{color:#4b9a67}.chat-tone-indicator.aggressive{color:#bd775f}.contact-row{gap:10px;padding:10px 14px}.contact-avatar{width:48px;height:48px;flex-basis:48px}.contact-copy strong{font-size:13px;margin-bottom:3px}.contact-copy span{font-size:10px}
 .contacts-heading{padding:18px 18px 10px;color:#526779;font-size:11px;letter-spacing:1.5px;font-weight:800}
 .contacts-list{max-width:900px;margin:auto}
 .contact-row{display:flex;align-items:center;gap:13px;padding:13px 18px;background:#fff;border-bottom:1px solid #edf1f4;cursor:pointer}
@@ -223,17 +223,29 @@ async function loadDiaryContacts(){
   diaryContacts=ids.length?await api("/rest/v1/diary_bot_profiles?user_id=in.("+ids.join(",")+")&select=user_id,display_name,avatar_url,last_seen_at&order=display_name.asc"):[];
   const box=$("contactsList");box.innerHTML="";
   if(!diaryContacts.length){box.innerHTML='<div class="welcome"><span>✦</span><strong>Todavía no tenés contactos</strong><p>Compartí tu APK y tu código personal. Solo aparecerán las personas que ingresen con tu invitación.</p></div>';return;}
-  diaryContacts.forEach(function(c){
+  const prepared=await Promise.all(diaryContacts.map(async function(c){
+   let last=null;
+   try{
+    const pair=orderedPair(user.id,c.user_id);
+    const conv=await api("/rest/v1/diary_bot_conversations?user_low=eq."+pair[0]+"&user_high=eq."+pair[1]+"&select=id&limit=1");
+    if(conv.length){const msgs=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+conv[0].id+"&select=body,created_at,sender_id&order=created_at.desc&limit=1");if(msgs.length)last=msgs[0];}
+   }catch(_){}
+   return {contact:c,last:last};
+  }));
+  prepared.forEach(function(item){
+   const c=item.contact,last=item.last;
    const row=document.createElement("div");row.className="contact-row";
    const av=document.createElement("div");av.className="contact-avatar";
    let photo=av;if(c.avatar_url){const im=document.createElement("img");im.src=c.avatar_url;im.alt="Ver ficha de "+c.display_name;im.className="contact-avatar";av.replaceWith(im);row.append(im);photo=im;}else{av.textContent="✎";row.append(av);}
    photo.addEventListener("click",function(e){e.stopPropagation();showDiaryDetails(c);});
    const copy=document.createElement("div");copy.className="contact-copy";
    const name=document.createElement("strong");name.textContent=c.display_name;
-   const preview=document.createElement("span");preview.textContent="Tocá para abrir el chat · Foto para ver su ficha";
+   const preview=document.createElement("span");
+   preview.textContent=last?((last.sender_id===user.id?"Vos: ":"")+last.body):"Todavía no hay mensajes · Tocá para conversar";
    copy.append(name,preview);row.append(copy);
-   const time=document.createElement("span");time.className="contact-time";time.textContent=contactOnline(c)?"Online":(c.last_seen_at?"Últ. vez":"");row.append(time);
-   row.addEventListener("click",function(){openDiaryChat(c);});box.append(row);
+   const time=document.createElement("span");time.className="contact-time";
+   time.textContent=last?new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(last.created_at)):(contactOnline(c)?"Online":(c.last_seen_at?"Últ. vez":""));
+   row.append(time);row.addEventListener("click",function(){openDiaryChat(c);});box.append(row);
   });
  }catch(err){$("contactsList").textContent="No se pudieron cargar los contactos: "+err.message;}
 }
@@ -278,7 +290,7 @@ async function refreshDiaryMessages(){
  try{
   const messages=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&select=*&order=created_at.asc");
   const box=$("chatMessages");box.innerHTML="";
-  messages.forEach(function(m){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const body=document.createElement("div");body.textContent=m.body;const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(body,meta);if(m.tone_label){const reaction=document.createElement("span");reaction.className="chat-tone";reaction.textContent=m.tone_label;bubble.append(reaction);}box.append(bubble);});
+  messages.forEach(function(m,index){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const body=document.createElement("div");body.textContent=m.body;const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(body,meta);if(m.tone&&index%3===0){const reaction=document.createElement("span");reaction.className="chat-tone-indicator "+(m.tone==="aggressive"?"aggressive":m.tone==="positive"?"positive":"");reaction.textContent=m.tone==="aggressive"?"● Tono tenso":m.tone==="positive"?"● Buen tono":"● Tranquilo";reaction.title=m.tone_label||"";bubble.append(reaction);}box.append(bubble);});
   box.scrollTop=box.scrollHeight;
   const unread=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id,sender_id,tone");
   for(const m of unread){if(m.tone)await recordInteraction(m.sender_id,m.tone);}
@@ -313,7 +325,7 @@ $("chatForm").addEventListener("submit",async function(e){
   $("chatInput").value="";await recordInteraction(activeContact.user_id,reaction.tone);await refreshDiaryMessages();
  }catch(err){alert("No se pudo enviar el mensaje: "+err.message);}finally{button.disabled=false;}
 });
-$("chatBack").addEventListener("click",function(){if(chatPoll)clearInterval(chatPoll);activeConversation=null;$("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");});
+$("chatBack").addEventListener("click",async function(){if(chatPoll)clearInterval(chatPoll);chatPoll=null;activeConversation=null;$("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");await loadDiaryContacts();});
 async function showDiaryDetails(contact){
  const own=!contact||contact.user_id===user.id;const c=contact||ownProfile;detailsContact=own?null:c;
  $("detailsName").textContent=c.display_name;
