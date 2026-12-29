@@ -64,3 +64,5 @@ jobs:
           path: diary-bot-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
+
+# Rebuild DIARY BOT after latest Details and contact-photo fixes
