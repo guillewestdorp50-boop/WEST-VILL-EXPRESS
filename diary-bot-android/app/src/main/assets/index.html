@@ -370,9 +370,9 @@ async function checkLatestDiaryUpdate(){
   const box=$("releaseNotice");
   if(newer){box.innerHTML="";const title=document.createElement("strong");title.textContent="Nueva versión de DIARY BOT · "+latestDiaryRelease.version_name;const message=document.createElement("p");message.textContent=latestDiaryRelease.message||"Hay una actualización disponible.";const link=document.createElement("a");link.href=latestDiaryRelease.download_url;link.textContent="ACTUALIZAR";link.setAttribute("download","DIARY-BOT.apk");link.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:10px 22px;border-radius:22px;background:#64a875;color:#fff;font-weight:800;text-decoration:none";box.append(title,message,link);box.classList.remove("hidden");}
   else{box.classList.add("hidden");}
- }catch(_){status.textContent="AL DÍA";status.classList.remove("update");status.dataset.update="no";}
+ }catch(_){latestDiaryRelease=null;status.textContent="REINTENTAR";status.classList.remove("update");status.dataset.update="error";status.title="No se pudo consultar el servidor de actualizaciones.";}
 }
-$("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelease&&compareVersions(latestDiaryRelease.version_name,APP_VERSION)>0){const a=document.querySelector("#releaseNotice a");if(a)a.click();}});
+$("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelease&&compareVersions(latestDiaryRelease.version_name,APP_VERSION)>0){const a=document.querySelector("#releaseNotice a");if(a)a.click();}else if(this.dataset.update==="error"||!latestDiaryRelease){checkLatestDiaryUpdate();}});
 /* Navegación principal: conectar explícitamente ambos botones. */
 $("navDiary").addEventListener("click",function(){switchMain("diary");});
 $("navContacts").addEventListener("click",function(){switchMain("contacts");});
