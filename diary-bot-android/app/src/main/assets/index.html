@@ -28,7 +28,7 @@
 .contact-time{color:#98a5af;font-size:10px}
 .chat-view{display:flex;flex-direction:column;min-height:calc(100dvh - 150px);background:#e9eff3}
 .chat-head{display:flex;align-items:center;gap:10px;background:#f8fafb;padding:10px 14px;border-bottom:1px solid #dce5eb}
-.chat-back,.chat-details{border:0;background:transparent;color:#52718a;font-weight:700;padding:8px}
+.chat-back{border:0;background:transparent;color:#52718a;font-weight:700;padding:8px}.chat-details{flex:none;border:1px solid #8bb3cb;background:#dcecf5;color:#315f7c;font-weight:900;letter-spacing:.06em;font-size:11px;padding:10px 13px;border-radius:9px;min-width:94px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;visibility:visible;opacity:1}
 .chat-head .contact-avatar{width:42px;height:42px;flex-basis:42px}
 .chat-head-copy{flex:1;min-width:0}
 .chat-head-copy strong{display:block;font-size:13px;color:#30485c}
@@ -84,7 +84,7 @@
  </div>
 </section>
 <main class="app-shell hidden" id="appShell">
-<header class="header"><div class="avatar">✎</div><div class="head-copy"><h1>DIARY BOT</h1><p><span class="online-dot"></span><span id="accountLabel">Tu bitácora personal y privada</span></p></div><span class="privacy">PRIVADO</span><button class="release-status" id="releaseStatusButton" type="button" aria-live="polite">AL DÍA</button><button class="logout" id="logout" type="button">Salir</button></header>
+<header class="header"><div class="avatar">✎</div><div class="head-copy"><h1>DIARY BOT</h1><p><span class="online-dot"></span><span id="accountLabel">Tu bitácora personal y privada</span></p></div><button class="release-status" id="releaseStatusButton" type="button" aria-live="polite">AL DÍA</button><button class="logout" id="logout" type="button">Salir</button></header>
 
 <nav class="main-nav" id="mainNav"><button type="button" class="active" id="navDiary">DIARIO</button><button type="button" id="navContacts">CONTACTOS</button></nav>
 <div id="releaseNotice" class="hidden" style="margin:12px;padding:13px;background:#e7f2e8;border:1px solid #c8e0cb;border-radius:12px;color:#446c4b;font-size:12px"></div><div id="unreadNotice" class="hidden" style="margin:10px 12px;padding:11px 13px;background:#eaf2f8;border:1px solid #d2e2ed;border-radius:12px;color:#496b83;font-size:12px;cursor:pointer"></div>
@@ -105,7 +105,7 @@
   <form class="chat-compose" id="chatForm"><textarea id="chatInput" maxlength="5000" rows="1" placeholder="Escribí un mensaje…" required></textarea><button type="submit">Enviar</button></form>
  </section>
 </section>
-<section class="contacts-view hidden" id="adminView"><div class="admin-view"><h3>Administración · DIARY BOT</h3><div id="adminRegistrations">Cargando registros…</div></div></section>
+
 <div class="details-overlay hidden" id="detailsOverlay" role="dialog" aria-modal="true"><div class="details-card">
  <button class="details-close" id="detailsClose" type="button">×</button>
  <div class="details-book hidden" id="detailsBook" aria-hidden="true"></div><div class="details-avatar" id="detailsAvatar">✎</div>
@@ -121,7 +121,7 @@
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.1.2";
+const APP_VERSION="1.1.3";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -311,7 +311,7 @@ async function showDiaryDetails(contact){
  }
  $("detailsOverlay").classList.remove("hidden");
 }
-$("chatDetails").addEventListener("click",function(){showDiaryDetails(activeContact);});
+$("chatDetails").addEventListener("click",function(){if(activeContact)showDiaryDetails(activeContact);});
 $("myProfileButton").addEventListener("click",function(){showDiaryDetails(ownProfile);});
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
 $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this.classList.add("hidden");});
@@ -326,7 +326,7 @@ $("saveProfile").addEventListener("click",async function(){
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>3*1024*1024)throw new Error("Elegí una imagen JPG, PNG o WEBP de hasta 3 MB.");
    $("photoPickerHint").textContent="Subiendo fotografía…";
    const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const objectPath=user.id+"/"+Date.now()+"."+ext;
-   await api("/storage/v1/object/diary-bot-avatars/"+objectPath,{method:"POST",headers:{"Content-Type":file.type,"x-upsert":"true"},body:file});
+   await api("/storage/v1/object/diary-bot-avatars/"+objectPath,{method:"POST",headers:{"Content-Type":file.type},body:file});
    avatar=SUPABASE_URL+"/storage/v1/object/public/diary-bot-avatars/"+objectPath;
   }
   await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,bio:bio,avatar_url:avatar,updated_at:new Date().toISOString()})});
