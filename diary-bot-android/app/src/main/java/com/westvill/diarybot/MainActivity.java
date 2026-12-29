@@ -7,6 +7,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
     private static final int REMINDER_ID = 7101;
     private static final long ONE_HOUR = 60L * 60L * 1000L;
     private WebView webView;
+    private MediaPlayer incomingMessagePlayer;
     private String pendingAuthUrl;
     private boolean pendingPrompt = false;
     private boolean pageReady = false;
@@ -135,6 +137,31 @@ public class MainActivity extends Activity {
     }
 
     private class ReminderBridge {
+        @JavascriptInterface public void playIncomingMessageSound() {
+            runOnUiThread(() -> {
+                try {
+                    if (incomingMessagePlayer != null) {
+                        incomingMessagePlayer.stop();
+                        incomingMessagePlayer.release();
+                        incomingMessagePlayer = null;
+                    }
+                    incomingMessagePlayer = MediaPlayer.create(MainActivity.this, R.raw.diary_reminder);
+                    if (incomingMessagePlayer != null) {
+                        incomingMessagePlayer.setOnCompletionListener(player -> {
+                            player.release();
+                            if (incomingMessagePlayer == player) incomingMessagePlayer = null;
+                        });
+                        incomingMessagePlayer.start();
+                    }
+                } catch (Exception ignored) {
+                    if (incomingMessagePlayer != null) {
+                        try { incomingMessagePlayer.release(); } catch (Exception ignoredAgain) { }
+                        incomingMessagePlayer = null;
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface public void setReminderEnabled(boolean enabled) {
             prefs().edit().putBoolean("enabled", enabled).apply();
             if (!enabled) cancelReminder();
@@ -223,6 +250,10 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (incomingMessagePlayer != null) {
+            try { incomingMessagePlayer.release(); } catch (Exception ignored) { }
+            incomingMessagePlayer = null;
+        }
         if (webView != null) { webView.loadUrl("about:blank"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
