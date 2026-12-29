@@ -119,7 +119,7 @@
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.1.3";
+const APP_VERSION="1.1.4";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -346,6 +346,10 @@ async function checkLatestDiaryUpdate(){
  }catch(_){status.textContent="AL DÍA";status.classList.remove("update");status.dataset.update="no";}
 }
 $("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelease&&compareVersions(latestDiaryRelease.version_name,APP_VERSION)>0){const a=document.querySelector("#releaseNotice a");if(a)a.click();}});
+/* Navegación principal: conectar explícitamente ambos botones. */
+$("navDiary").addEventListener("click",function(){switchMain("diary");});
+$("navContacts").addEventListener("click",function(){switchMain("contacts");});
+/* Inicializar después de registrar todos los eventos. */
 boot();
 })();
 </script>
