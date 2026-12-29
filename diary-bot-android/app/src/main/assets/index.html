@@ -383,7 +383,7 @@ $("contactNoteDisplay").addEventListener("click",beginContactBioEdit);
 $("contactNoteDisplay").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();beginContactBioEdit();}});
 $("contactNote").addEventListener("blur",finishContactBioEdit);
 document.addEventListener("pointerdown",function(e){const editor=$("contactNote"),display=$("contactNoteDisplay");if(!editor.readOnly&&e.target!==editor&&!display.contains(e.target))editor.blur();});
-$("navProfile").addEventListener("click",function(){switchMain("profile");});
+/* Profile navigation is registered with the main navigation below. */
 $("copyInviteCode").addEventListener("click",async function(){if(!ownInviteCode)return;try{await navigator.clipboard.writeText(ownInviteCode);$("inviteStatus").textContent="Código copiado. Enviá este código junto con el APK.";}catch(_){$("inviteStatus").textContent="Tu código es "+ownInviteCode+". Mantenelo presionado para copiarlo.";} });
 $("acceptInviteCode").addEventListener("click",async function(){const code=$("enterInviteCode").value.trim().toUpperCase();if(!code){$("inviteStatus").textContent="Ingresá el código que te compartieron.";return;}const b=this;b.disabled=true;b.textContent="Verificando…";try{await api("/rest/v1/rpc/diary_bot_accept_invite",{method:"POST",body:JSON.stringify({p_code:code})});$("inviteStatus").textContent="Invitación aceptada. Ya pueden encontrarse y chatear.";$("enterInviteCode").value="";await loadDiaryContacts();}catch(err){$("inviteStatus").textContent=err.message;}finally{b.disabled=false;b.textContent="Aceptar invitación";}});
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
