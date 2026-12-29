@@ -106,6 +106,19 @@ html,body{min-height:0;overscroll-behavior:none}
 .chat-compose button{flex:0 0 auto;min-height:40px;padding:0 13px;white-space:nowrap}
 @media(max-width:360px){.chat-head{gap:5px}.chat-head .contact-avatar{width:32px;height:32px;flex-basis:32px}.chat-back{padding:5px}.chat-details{padding:6px 7px;font-size:8px}}
  .chat-message-line{display:flex;align-items:flex-start;gap:6px;min-width:0}.chat-message-body{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.chat-bubble .chat-tone-indicator{display:-webkit-box;align-self:flex-start;flex:0 0 32%;width:32%;min-height:3.75em;max-height:5em;overflow:hidden;-webkit-line-clamp:4;-webkit-box-orient:vertical;margin:1px 0 0;font-size:9px;line-height:1.25;font-weight:700;white-space:normal;overflow-wrap:anywhere;color:#7a8d9a}.chat-bubble{position:relative}.chat-message-menu{position:absolute;z-index:20;top:5px;left:5px;padding:5px;background:#fff;border:1px solid #9bb6c7;border-radius:9px;box-shadow:0 3px 12px #24374630}.chat-message-menu button{border:0;border-radius:6px;background:#dcebf4;color:#31566e;font-weight:700;padding:8px 14px;font-size:13px}.chat-bubble .chat-tone-indicator.positive,.chat-bubble .chat-tone-indicator.calm{color:#398b55}.chat-bubble .chat-tone-indicator.worsening{color:#d98232}.chat-bubble .chat-tone-indicator.aggressive{color:#c94343}.chat-bubble .chat-tone-indicator.neutral{color:#c59b32}
+
+/* Editor de mensajes integrado en DIARY BOT */
+.edit-message-overlay{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px;background:#17233099}
+.edit-message-card{width:min(100%,420px);background:#f7fafc;border:1px solid #d7e0e7;border-radius:20px;padding:20px;box-shadow:0 18px 55px #14233355}
+.edit-message-card h2{margin:0 0 7px;color:#304b62;font-size:18px}
+.edit-message-card p{margin:0 0 13px;color:#718092;font-size:12px}
+.edit-message-card textarea{display:block;width:100%;min-height:125px;max-height:38dvh;resize:vertical;border:1px solid #cbd9e2;border-radius:12px;background:#fff;color:#344b5e;padding:12px;font:14px/1.5 inherit;outline:none;user-select:text;-webkit-user-select:text}
+.edit-message-card textarea:focus{border-color:#7d9ab3;box-shadow:0 0 0 3px #7d9ab31c}
+.edit-message-error{min-height:17px;margin:8px 1px 0;color:#a34f4f;font-size:11px;text-align:left}
+.edit-message-actions{display:flex;gap:9px;margin-top:12px}
+.edit-message-actions button{flex:1;min-height:42px;border:0;border-radius:22px;font-size:12px;font-weight:800}
+#cancelMessageEdit{background:#e5edf2;color:#526b80}#saveMessageEdit{background:#587d9d;color:#fff}
+#saveMessageEdit:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -172,6 +185,7 @@ html,body{min-height:0;overscroll-behavior:none}
  </div>
 </section>
 
+<div class="edit-message-overlay hidden" id="editMessageOverlay" role="dialog" aria-modal="true" aria-labelledby="editMessageTitle"><div class="edit-message-card"><h2 id="editMessageTitle">Editar mensaje</h2><p>Corregí tu mensaje y guardá el cambio.</p><textarea id="editMessageInput" maxlength="5000" rows="4" aria-label="Texto del mensaje"></textarea><div class="edit-message-error" id="editMessageError" aria-live="polite"></div><div class="edit-message-actions"><button type="button" id="cancelMessageEdit">Cancelar</button><button type="button" id="saveMessageEdit">Guardar</button></div></div></div>
 <div class="details-overlay hidden" id="detailsOverlay" role="dialog" aria-modal="true"><div class="details-card">
  <button class="details-close" id="detailsClose" type="button">×</button>
  <div class="details-book hidden" id="detailsBook" aria-hidden="true"></div><div class="details-avatar" id="detailsAvatar">✎</div>
@@ -353,7 +367,12 @@ async function openDiaryChat(contact){
   const bubble=document.createElement("div");bubble.className="chat-bubble";bubble.textContent="No se pudo abrir la conversación: "+err.message;$("chatMessages").append(bubble);
  }
 }
-async function editDiaryMessage(messageId,currentBody){const updated=prompt("Editar mensaje:",currentBody);if(updated===null)return;const body=updated.trim();if(!body){alert("El mensaje no puede quedar vacío.");return;}try{await api("/rest/v1/diary_bot_messages?id=eq."+encodeURIComponent(messageId)+"&sender_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({body:body})});await refreshDiaryMessages();}catch(err){alert("No se pudo editar el mensaje: "+err.message);}}
+let editingDiaryMessageId=null;
+function editDiaryMessage(messageId,currentBody){editingDiaryMessageId=messageId;$("editMessageInput").value=currentBody||"";$("editMessageError").textContent="";$("saveMessageEdit").disabled=false;$("saveMessageEdit").textContent="Guardar";$("editMessageOverlay").classList.remove("hidden");setTimeout(function(){$("editMessageInput").focus();$("editMessageInput").setSelectionRange($("editMessageInput").value.length,$("editMessageInput").value.length);},80);}
+function closeDiaryMessageEditor(){$("editMessageOverlay").classList.add("hidden");editingDiaryMessageId=null;}
+$("cancelMessageEdit").addEventListener("click",closeDiaryMessageEditor);
+$("editMessageOverlay").addEventListener("click",function(e){if(e.target===this)closeDiaryMessageEditor();});
+$("saveMessageEdit").addEventListener("click",async function(){if(!editingDiaryMessageId)return;const body=$("editMessageInput").value.trim();if(!body){$("editMessageError").textContent="El mensaje no puede quedar vacío.";return;}const button=this;button.disabled=true;button.textContent="Guardando…";$("editMessageError").textContent="";try{await api("/rest/v1/diary_bot_messages?id=eq."+encodeURIComponent(editingDiaryMessageId)+"&sender_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({body:body})});closeDiaryMessageEditor();await refreshDiaryMessages();}catch(err){$("editMessageError").textContent="No se pudo editar: "+err.message;button.disabled=false;button.textContent="Guardar";}});
 async function refreshDiaryMessages(){
  if(!activeConversation)return;
  try{
