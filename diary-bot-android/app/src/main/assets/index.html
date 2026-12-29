@@ -95,7 +95,7 @@
 </section>
 
 <section class="contacts-view hidden" id="contactsView">
- <div class="contacts-heading">CONTACTOS</div>
+ <div class="contacts-heading" style="display:flex;align-items:center;justify-content:space-between">CONTACTOS<button id="myProfileButton" type="button" style="border:0;background:transparent;color:#62849c;font-weight:700">Mi perfil</button></div>
  <div class="contacts-list" id="contactsList"><div class="welcome"><p>Cargando contactos…</p></div></div>
  <section class="chat-view hidden" id="chatView">
   <div class="chat-head"><button class="chat-back" id="chatBack" type="button">‹</button><div class="contact-avatar" id="chatAvatar">✎</div><div class="chat-head-copy"><strong id="chatName">Contacto</strong><span id="chatStatus">En DIARY BOT</span></div><button class="chat-details" id="chatDetails" type="button">Detalles</button></div>
@@ -279,6 +279,7 @@ async function showDiaryDetails(contact){
  $("detailsOverlay").classList.remove("hidden");
 }
 $("chatDetails").addEventListener("click",function(){showDiaryDetails(activeContact);});
+$("myProfileButton").addEventListener("click",function(){showDiaryDetails(ownProfile);});
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
 $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this.classList.add("hidden");});
 $("saveProfile").addEventListener("click",async function(){
