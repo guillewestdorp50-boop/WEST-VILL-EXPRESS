@@ -86,6 +86,7 @@
 <header class="header"><div class="avatar">✎</div><div class="head-copy"><h1>DIARY BOT</h1><p><span class="online-dot"></span><span id="accountLabel">Tu bitácora personal y privada</span></p></div><span class="privacy">PRIVADO</span><button class="logout" id="logout" type="button">Salir</button></header>
 
 <nav class="main-nav" id="mainNav"><button type="button" class="active" id="navDiary">DIARIO</button><button type="button" id="navContacts">CONTACTOS</button></nav>
+<div id="releaseNotice" class="hidden" style="margin:12px;padding:13px;background:#e7f2e8;border:1px solid #c8e0cb;border-radius:12px;color:#446c4b;font-size:12px"></div><div id="unreadNotice" class="hidden" style="margin:10px 12px;padding:11px 13px;background:#eaf2f8;border:1px solid #d2e2ed;border-radius:12px;color:#496b83;font-size:12px;cursor:pointer"></div>
 <section class="diary" id="diaryView">
 <div class="top"><p class="eyebrow">TU ESPACIO PRIVADO</p><h2>DIARIO BOT</h2><p>Guardá tus recuerdos y registrá lo importante.</p></div>
 <div class="toolbar"><input class="search" id="search" type="search" placeholder="Buscar en tu diario…" aria-label="Buscar en tu diario"><span class="count" id="count">0 entradas</span></div>
@@ -95,7 +96,7 @@
 </section>
 
 <section class="contacts-view hidden" id="contactsView">
- <div id="releaseNotice" class="hidden" style="margin:12px;padding:13px;background:#e7f2e8;border:1px solid #c8e0cb;border-radius:12px;color:#446c4b;font-size:12px"></div><div class="contacts-heading" style="display:flex;align-items:center;justify-content:space-between">CONTACTOS<button id="myProfileButton" type="button" style="border:0;background:transparent;color:#62849c;font-weight:700">Mi perfil</button></div>
+ <div class="contacts-heading" style="display:flex;align-items:center;justify-content:space-between">CONTACTOS<button id="myProfileButton" type="button" style="border:0;background:transparent;color:#62849c;font-weight:700">Mi perfil</button></div>
  <div class="contacts-list" id="contactsList"><div class="welcome"><p>Cargando contactos…</p></div></div>
  <section class="chat-view hidden" id="chatView">
   <div class="chat-head"><button class="chat-back" id="chatBack" type="button">‹</button><div class="contact-avatar" id="chatAvatar">✎</div><div class="chat-head-copy"><strong id="chatName">Contacto</strong><span id="chatStatus">En DIARY BOT</span></div><button class="chat-details" id="chatDetails" type="button">Detalles</button></div>
@@ -163,7 +164,7 @@ async function syncAll(){
 async function saveEntry(e){if(!user)return;try{await api("/rest/v1/diary_bot_entries?on_conflict=owner_id%2Cid",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({owner_id:user.id,id:e.id,body:e.body,created_at:e.createdAt,updated_at:e.updatedAt||e.createdAt})});setSync("Guardado y sincronizado.");}catch(err){setSync("Guardado en este teléfono. Se sincronizará cuando vuelva la conexión.");}}
 async function deleteRemote(id){try{await api("/rest/v1/diary_bot_entries?id=eq."+encodeURIComponent(id),{method:"DELETE"});}catch(_){setSync("Eliminado del teléfono; pendiente de sincronizar.");}}
 function setNativeReminder(enabled){try{if(window.DiaryNative)window.DiaryNative.setReminderEnabled(!!enabled);}catch(_){}}
-function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(showDailyPrompt)showDailyQuestion();}
+function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(!releasePoll)releasePoll=setInterval(checkLatestDiaryUpdate,30000);if(!unreadPoll)unreadPoll=setInterval(checkDiaryUnread,9000);checkDiaryUnread();if(showDailyPrompt)showDailyQuestion();}
 function showDailyQuestion(){const modal=$("dailyPrompt");modal.classList.remove("hidden");const sound=$("dailyPromptSound");try{sound.currentTime=0;const play=sound.play();if(play&&play.catch)play.catch(()=>{});}catch(_){}}
 function closeDailyQuestion(){$("dailyPrompt").classList.add("hidden");}
 window.showDailyQuestionFromNative=function(){if(user&&entries.length>0)showDailyQuestion();};
@@ -184,7 +185,7 @@ window.handleAuthCallback=async function(raw){try{const uri=new URL(raw);const p
 async function boot(){try{const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");if(saved?.access_token){session=saved;try{user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}catch(_){if(session.refresh_token){await refreshSession();user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}}}}catch(_){}clearSession();showAuth();setMode("login");}
 
 /* DIARY BOT · contactos y mensajería */
-let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,isDiaryAdmin=false;
+let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,isDiaryAdmin=false,releasePoll=null,unreadPoll=null;
 function escText(v){return String(v||"");}
 function avatarNode(url,label,cls){if(url){return '<img class="'+cls+'" src="'+url.replace(/"/g,"&quot;")+'" alt="">';}return '<div class="'+cls+'">✎</div>';}
 async function ensureDiaryProfile(){
@@ -228,6 +229,19 @@ async function loadDiaryContacts(){
  }catch(err){$("contactsList").textContent="No se pudieron cargar los contactos: "+err.message;}
 }
 function orderedPair(a,b){return a<b?[a,b]:[b,a];}
+async function checkDiaryUnread(){
+ try{
+  const rows=await api("/rest/v1/diary_bot_messages?sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id,conversation_id,sender_id&order=created_at.desc");
+  const box=$("unreadNotice");if(!rows.length){box.classList.add("hidden");return;}
+  box.textContent=rows.length+" mensaje"+(rows.length===1?" nuevo":"s nuevos")+" sin leer · Abrir CONTACTOS";
+  box.classList.remove("hidden");
+  box.onclick=async function(){
+   switchMain("contacts");await loadDiaryContacts();
+   const c=diaryContacts.find(x=>x.user_id===rows[0].sender_id);
+   if(c)openDiaryChat(c);
+  };
+ }catch(_){}
+}
 async function openDiaryChat(contact){
  activeContact=contact;$("chatName").textContent=contact.display_name;$("chatStatus").textContent="DIARY BOT";
  const av=$("chatAvatar");av.innerHTML="";if(contact.avatar_url){const im=document.createElement("img");im.src=contact.avatar_url;im.className="contact-avatar";av.append(im);}else av.textContent="✎";
@@ -245,6 +259,9 @@ async function refreshDiaryMessages(){
   const box=$("chatMessages");box.innerHTML="";
   messages.forEach(function(m){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const body=document.createElement("div");body.textContent=m.body;const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(body,meta);box.append(bubble);});
   box.scrollTop=box.scrollHeight;
+  const unread=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id");
+  if(unread.length)await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null",{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})});
+  checkDiaryUnread();
  }catch(_){}
 }
 async function recordPositiveInteraction(contactId){
