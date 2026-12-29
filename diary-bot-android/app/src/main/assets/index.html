@@ -338,7 +338,7 @@ $("chooseReleaseApk").addEventListener("click",()=>$("releaseApk").click());
 $("releaseApk").addEventListener("change",function(){const f=this.files&&this.files[0];$("releaseApkName").textContent=f?f.name:"Seleccionar APK";});
 $("publishUpdate").addEventListener("click",async function(){
  const version=$("releaseVersion").value.trim(),file=$("releaseApk").files[0],message=$("releaseMessage").value.trim();
- if(!/^\\d+\\.\\d+\\.\\d+$/.test(version)||!file||!file.name.toLowerCase().endsWith(".apk")||file.size>25000000){alert("Elegí un APK válido de hasta 25 MB e ingresá la versión (ej. 1.1.1).");return;}
+ if(!/^\d+\.\d+\.\d+$/.test(version)||!file||!file.name.toLowerCase().endsWith(".apk")||file.size>25000000){alert("Elegí un APK válido de hasta 25 MB e ingresá la versión (ej. 1.1.1).");return;}
  const btn=this;btn.disabled=true;btn.textContent="Subiendo APK…";
  try{
   const path=encodeURIComponent(version)+"/DIARY-BOT-"+version+".apk";
