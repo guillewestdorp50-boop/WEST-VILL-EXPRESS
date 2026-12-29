@@ -111,9 +111,8 @@
  <button class="details-close" id="detailsClose" type="button">×</button>
  <div class="details-book hidden" id="detailsBook" aria-hidden="true"></div><div class="details-avatar" id="detailsAvatar">✎</div>
  <h2 id="detailsName">Nombre</h2><div class="relationship" id="relationshipLabel"><span class="relationship-dot"></span>Relación neutral</div>
- <span class="details-section-label" id="detailsBioLabel">BIO DEL PERFIL</span><div class="details-bio" id="detailsBio"></div>
- <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><textarea id="profileBio" maxlength="500" placeholder="Tu bio personal, escrita por vos…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
-<div id="contactNoteFields" class="contact-note-fields hidden"><span class="details-section-label">MI DESCRIPCIÓN PRIVADA DE ESTA PERSONA</span><textarea id="contactNote" maxlength="1200" placeholder="Escribí acá lo que vos sabés o querés recordar sobre esta persona…"></textarea><p class="contact-note-hint" id="contactNoteHint">Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.</p><button class="details-action" id="saveContactNote" type="button">Guardar mi descripción</button></div></div></div>
+ <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
+<div id="contactNoteFields" class="contact-note-fields hidden"><span class="details-section-label">BIO SOBRE ESTA PERSONA · ESCRITA POR VOS</span><textarea id="contactNote" maxlength="1200" placeholder="Escribí tu descripción de esta persona…"></textarea><p class="contact-note-hint" id="contactNoteHint">Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.</p><button class="details-action" id="saveContactNote" type="button">Guardar mi descripción</button></div></div></div>
 
 </main>
 <div class="prompt-overlay hidden" id="dailyPrompt" role="dialog" aria-modal="true" aria-labelledby="dailyPromptText"><div class="prompt-card"><div class="prompt-icon">✦</div><h2 id="dailyPromptText">¿Qué cosas nuevas han ocurrido hoy?</h2><button id="dailyPromptOk" type="button">Continuar</button></div></div>
@@ -228,7 +227,7 @@ async function loadDiaryContacts(){
    photo.addEventListener("click",function(e){e.stopPropagation();showDiaryDetails(c);});
    const copy=document.createElement("div");copy.className="contact-copy";
    const name=document.createElement("strong");name.textContent=c.display_name;
-   const preview=document.createElement("span");preview.textContent=c.bio||"Tocá para iniciar una conversación";
+   const preview=document.createElement("span");preview.textContent="Tocá para abrir el chat · Foto para ver su ficha";
    copy.append(name,preview);row.append(copy);
    const time=document.createElement("span");time.className="contact-time";time.textContent=contactOnline(c)?"Online":(c.last_seen_at?"Últ. vez":"");row.append(time);
    row.addEventListener("click",function(){openDiaryChat(c);});box.append(row);
@@ -302,10 +301,10 @@ $("chatForm").addEventListener("submit",async function(e){
 $("chatBack").addEventListener("click",function(){if(chatPoll)clearInterval(chatPoll);activeConversation=null;$("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");});
 async function showDiaryDetails(contact){
  const own=!contact||contact.user_id===user.id;const c=contact||ownProfile;detailsContact=own?null:c;
- $("detailsName").textContent=c.display_name;$("detailsBioLabel").textContent=own?"MI BIO PERSONAL":"BIO DEL PERFIL";$("detailsBio").textContent=c.bio||"Todavía no escribió su bio.";
+ $("detailsName").textContent=c.display_name;
  const av=$("detailsAvatar");av.innerHTML="";av.classList.remove("hidden");av.style.display="grid";if(c.avatar_url){av.style.display="block";const im=document.createElement("img");im.src=c.avatar_url;im.alt="Foto de "+(c.display_name||"contacto");im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block";av.appendChild(im);}else{av.textContent="✎";} $("detailsBook").classList.add("hidden");
  $("ownProfileFields").classList.toggle("hidden",!own);$("contactNoteFields").classList.toggle("hidden",own);
- if(own){$("profileName").value=c.display_name;$("profileBio").value=c.bio||"";}else{$("contactNote").value="";$("contactNoteHint").textContent="Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");if(notes.length)$("contactNote").value=notes[0].bio||"";}catch(err){$("contactNoteHint").textContent="No se pudo cargar tu descripción privada: "+err.message;}}
+ if(own){$("profileName").value=c.display_name;}else{$("contactNote").value="";$("contactNoteHint").textContent="Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");if(notes.length)$("contactNote").value=notes[0].bio||"";}catch(err){$("contactNoteHint").textContent="No se pudo cargar tu descripción privada: "+err.message;}}
  const label=$("relationshipLabel");
  if(own){label.innerHTML='<span class="relationship-dot"></span>Tu perfil';}
  else{
@@ -323,7 +322,7 @@ $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this
 $("chooseProfilePhoto").addEventListener("click",function(){$("profilePhoto").click();});
 $("profilePhoto").addEventListener("change",function(){const f=this.files&&this.files[0],hint=$("photoPickerHint");if(!f){$("photoPickerText").textContent="Elegir imagen";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";return;}if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3*1024*1024){this.value="";$("photoPickerText").textContent="Elegir imagen";hint.textContent="Formato no válido o imagen mayor a 3 MB.";hint.style.color="#a45c5c";return;}$("photoPickerText").textContent=f.name;hint.textContent="Imagen seleccionada · guardá el perfil para aplicarla.";hint.style.color="#6d8190";});
 $("saveProfile").addEventListener("click",async function(){
-  const name=$("profileName").value.trim(),bio=$("profileBio").value.trim(),file=$("profilePhoto").files[0],saveButton=this;
+  const name=$("profileName").value.trim(),file=$("profilePhoto").files[0],saveButton=this;
  if(!name){alert("Escribí tu nombre.");return;}
   saveButton.disabled=true;saveButton.textContent="Guardando…";
  try{
@@ -335,8 +334,8 @@ $("saveProfile").addEventListener("click",async function(){
    await api("/storage/v1/object/diary-bot-avatars/"+objectPath,{method:"POST",headers:{"Content-Type":file.type},body:file});
    avatar=SUPABASE_URL+"/storage/v1/object/public/diary-bot-avatars/"+objectPath;
   }
-  await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,bio:bio,avatar_url:avatar,updated_at:new Date().toISOString()})});
-   ownProfile={...ownProfile,display_name:name,bio:bio,avatar_url:avatar};$("profilePhoto").value="";$("photoPickerText").textContent="Elegir imagen";$("photoPickerHint").textContent="JPG, PNG o WEBP · máximo 3 MB";$("detailsOverlay").classList.add("hidden");alert("Perfil actualizado.");loadDiaryContacts();
+  await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,avatar_url:avatar,updated_at:new Date().toISOString()})});
+   ownProfile={...ownProfile,display_name:name,avatar_url:avatar};$("profilePhoto").value="";$("photoPickerText").textContent="Elegir imagen";$("photoPickerHint").textContent="JPG, PNG o WEBP · máximo 3 MB";$("detailsOverlay").classList.add("hidden");alert("Perfil actualizado.");loadDiaryContacts();
   }catch(err){$("photoPickerHint").textContent="No se pudo guardar: "+err.message;$("photoPickerHint").style.color="#a45c5c";alert("No se pudo guardar el perfil: "+err.message);}
   finally{saveButton.disabled=false;saveButton.textContent="Guardar perfil";}
 });
