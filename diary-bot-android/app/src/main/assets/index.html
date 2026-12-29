@@ -105,6 +105,7 @@ html,body{min-height:0;overscroll-behavior:none}
 .chat-compose textarea{flex:1 1 0;width:0;min-width:0;min-height:40px;max-height:25dvh;resize:none;overflow-y:auto;padding:10px 11px;font-size:14px;line-height:1.35}
 .chat-compose button{flex:0 0 auto;min-height:40px;padding:0 13px;white-space:nowrap}
 @media(max-width:360px){.chat-head{gap:5px}.chat-head .contact-avatar{width:32px;height:32px;flex-basis:32px}.chat-back{padding:5px}.chat-details{padding:6px 7px;font-size:8px}}
+ .chat-message-line{display:flex;align-items:flex-start;gap:6px;min-width:0}.chat-message-body{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.chat-bubble .chat-tone-indicator{display:inline-flex;align-items:center;align-self:flex-start;flex:0 1 auto;max-width:44%;margin:1px 0 0;font-size:9px;line-height:1.25;font-weight:700;white-space:normal;color:#7a8d9a}.chat-bubble .chat-tone-indicator.positive{color:#4b9a67}.chat-bubble .chat-tone-indicator.aggressive{color:#bd775f}
 </style>
 </head>
 <body>
@@ -182,7 +183,7 @@ html,body{min-height:0;overscroll-behavior:none}
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.2.6";
+const APP_VERSION="1.2.7";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -248,7 +249,7 @@ window.handleAuthCallback=async function(raw){try{const uri=new URL(raw);const p
 async function boot(){try{const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");if(saved?.access_token){session=saved;try{user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}catch(_){if(session.refresh_token){await refreshSession();user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}}}}catch(_){}clearSession();showAuth();setMode("login");}
 
 /* DIARY BOT · contactos y mensajería */
-let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,ownInviteCode="",detailsContact=null,isDiaryAdmin=false,releasePoll=null,unreadPoll=null,presencePoll=null;
+let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,ownInviteCode="",detailsContact=null,isDiaryAdmin=false,releasePoll=null,unreadPoll=null,presencePoll=null,seenIncomingMessageIds=new Set(),incomingMessageBaselineReady=false;
 function escText(v){return String(v||"");}
 function avatarNode(url,label,cls){if(url){return '<img class="'+cls+'" src="'+url.replace(/"/g,"&quot;")+'" alt="">';}return '<div class="'+cls+'">✎</div>';}
 async function ensureDiaryProfile(){
@@ -320,11 +321,12 @@ async function updateDiaryPresence(){
  try{await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()})});}catch(_){}
 }
 function contactOnline(c){return !!(c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<120000);}
+function noteIncomingMessages(messages){const incoming=(messages||[]).filter(m=>m&&m.id&&m.sender_id!==user.id);if(!incomingMessageBaselineReady){incoming.forEach(m=>seenIncomingMessageIds.add(m.id));incomingMessageBaselineReady=true;return;}let fresh=0;incoming.forEach(m=>{if(!seenIncomingMessageIds.has(m.id)){seenIncomingMessageIds.add(m.id);fresh++;}});if(fresh&&window.DiaryNative&&typeof window.DiaryNative.playIncomingMessageSound==="function"){window.DiaryNative.playIncomingMessageSound();}}
 function orderedPair(a,b){return a<b?[a,b]:[b,a];}
 async function checkDiaryUnread(){
  try{
   const rows=await api("/rest/v1/diary_bot_messages?sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id,conversation_id,sender_id&order=created_at.desc");
-  const box=$("unreadNotice");if(!rows.length){box.classList.add("hidden");return;}
+  noteIncomingMessages(rows);const box=$("unreadNotice");if(!rows.length){box.classList.add("hidden");return;}
   box.textContent=rows.length+" mensaje"+(rows.length===1?" nuevo":"s nuevos")+" sin leer · Abrir CONTACTOS";
   box.classList.remove("hidden");
   box.onclick=async function(){
@@ -356,9 +358,10 @@ async function refreshDiaryMessages(){
  try{
   const messages=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&select=*&order=created_at.asc");
   const box=$("chatMessages");box.innerHTML="";
-  messages.forEach(function(m,index){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const body=document.createElement("div");body.textContent=m.body;const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(body,meta);if(m.tone&&index%3===0){const reaction=document.createElement("span");reaction.className="chat-tone-indicator "+(m.tone==="aggressive"?"aggressive":m.tone==="positive"?"positive":"");reaction.textContent=m.tone==="aggressive"?"● Tono tenso":m.tone==="positive"?"● Buen tono":"● Tranquilo";reaction.title=m.tone_label||"";bubble.append(reaction);}box.append(bubble);});
+  messages.forEach(function(m,index){const bubble=document.createElement("div");bubble.className="chat-bubble"+(m.sender_id===user.id?" mine":"");const line=document.createElement("div");line.className="chat-message-line";if(m.tone&&index%3===0){const reaction=document.createElement("span");reaction.className="chat-tone-indicator "+(m.tone==="aggressive"?"aggressive":m.tone==="positive"?"positive":"");reaction.textContent=m.tone==="aggressive"?"Se resiente el vínculo":m.tone==="positive"?"El vínculo se fortalece":"La charla sigue en calma";reaction.title=m.tone_label||"";line.append(reaction);}const body=document.createElement("div");body.className="chat-message-body";body.textContent=m.body;line.append(body);const meta=document.createElement("small");meta.textContent=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at));bubble.append(line,meta);box.append(bubble);});
   box.scrollTop=box.scrollHeight;
   const unread=await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null&select=id,sender_id,tone");
+  noteIncomingMessages(unread);
   for(const m of unread){if(m.tone)await recordInteraction(m.sender_id,m.tone);}
   if(unread.length)await api("/rest/v1/diary_bot_messages?conversation_id=eq."+activeConversation.id+"&sender_id=neq."+encodeURIComponent(user.id)+"&read_at=is.null",{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})});
   checkDiaryUnread();
