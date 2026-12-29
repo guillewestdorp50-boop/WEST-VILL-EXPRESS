@@ -1,6 +1,7 @@
 package com.westvill.diarybot;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -13,10 +14,12 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.graphics.Color;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.DownloadListener;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
@@ -87,6 +90,22 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            try {
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                request.setTitle("DIARY BOT · Actualización");
+                request.setDescription("Descargando el instalador de DIARY BOT");
+                request.setMimeType("application/vnd.android.package-archive");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "DIARY-BOT-update.apk");
+                request.setAllowedOverMetered(true);
+                request.setAllowedOverRoaming(true);
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (manager != null) manager.enqueue(request);
+            } catch (Exception ex) {
+                android.widget.Toast.makeText(MainActivity.this, "No se pudo iniciar la descarga.", android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }
