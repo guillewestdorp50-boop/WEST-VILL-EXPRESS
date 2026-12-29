@@ -188,13 +188,15 @@ let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ow
 function escText(v){return String(v||"");}
 function avatarNode(url,label,cls){if(url){return '<img class="'+cls+'" src="'+url.replace(/"/g,"&quot;")+'" alt="">';}return '<div class="'+cls+'">✎</div>';}
 async function ensureDiaryProfile(){
- const rows=await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id)+"&select=*");
+ const rows=await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,bio,last_seen_at,updated_at");
  if(rows.length){ownProfile=rows[0];await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()})});}
  else{
   const label=(user.user_metadata&& (user.user_metadata.full_name||user.user_metadata.name))||(user.email||"Usuario").split("@")[0];
-  const created=await api("/rest/v1/diary_bot_profiles?select=*",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({user_id:user.id,display_name:label})});
+  const created=await api("/rest/v1/diary_bot_profiles?select=user_id,display_name,avatar_url,bio,last_seen_at,updated_at",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({user_id:user.id,display_name:label})});
   ownProfile=created[0];
  }
+ const registration=await api("/rest/v1/diary_bot_registrations?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id");
+ if(!registration.length)await api("/rest/v1/diary_bot_registrations",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({user_id:user.id,display_name:ownProfile.display_name})});
  const admin=await api("/rest/v1/diary_bot_admins?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id");
  isDiaryAdmin=!!(admin&&admin.length);
 }
@@ -209,7 +211,7 @@ function switchMain(which){
 }
 async function loadDiaryContacts(){
  try{
-  diaryContacts=await api("/rest/v1/diary_bot_profiles?user_id=neq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,bio,last_seen_at,registered_at&order=registered_at.asc");
+  diaryContacts=await api("/rest/v1/diary_bot_profiles?user_id=neq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,bio,last_seen_at&order=display_name.asc");
   const box=$("contactsList");box.innerHTML="";
   if(!diaryContacts.length){box.innerHTML='<div class="welcome"><span>✦</span><strong>Tu lista está esperando</strong><p>Cuando otras personas se registren en DIARY BOT, aparecerán acá automáticamente.</p></div>';return;}
   diaryContacts.forEach(function(c){
@@ -318,7 +320,7 @@ async function checkLatestDiaryUpdate(){
 async function loadDiaryAdmin(){
  if(!isDiaryAdmin)return;
  $("adminView").classList.remove("hidden");$("diaryView").classList.add("hidden");$("contactsView").classList.add("hidden");
- try{const rows=await api("/rest/v1/diary_bot_profiles?select=display_name,registered_at&order=registered_at.desc");const box=$("adminRegistrations");box.innerHTML="";
+ try{const rows=await api("/rest/v1/diary_bot_registrations?select=display_name,registered_at&order=registered_at.desc");const box=$("adminRegistrations");box.innerHTML="";
  rows.forEach(function(p){const row=document.createElement("div");row.className="admin-row";row.textContent=p.display_name+" · "+new Date(p.registered_at).toLocaleString("es-AR");box.append(row);});
  }catch(err){$("adminRegistrations").textContent=err.message;}
 }
