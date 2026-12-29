@@ -346,3 +346,8 @@ async function checkLatestDiaryUpdate(){
  }catch(_){status.textContent="AL DÍA";status.classList.remove("update");status.dataset.update="no";}
 }
 $("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelease&&compareVersions(latestDiaryRelease.version_name,APP_VERSION)>0){const a=document.querySelector("#releaseNotice a");if(a)a.click();}});
+boot();
+})();
+</script>
+</body>
+</html>
