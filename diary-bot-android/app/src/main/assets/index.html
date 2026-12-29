@@ -113,7 +113,7 @@
  <h2 id="detailsName">Nombre</h2><div class="relationship" id="relationshipLabel"><span class="relationship-dot"></span>Relación neutral</div>
  <span class="details-section-label" id="detailsBioLabel">BIO DEL PERFIL</span><div class="details-bio" id="detailsBio"></div>
  <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><textarea id="profileBio" maxlength="500" placeholder="Tu bio personal, escrita por vos…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
-</div><div id="contactNoteFields" class="contact-note-fields hidden"><span class="details-section-label">MI DESCRIPCIÓN PRIVADA DE ESTA PERSONA</span><textarea id="contactNote" maxlength="1200" placeholder="Escribí acá lo que vos sabés o querés recordar sobre esta persona…"></textarea><p class="contact-note-hint" id="contactNoteHint">Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.</p><button class="details-action" id="saveContactNote" type="button">Guardar mi descripción</button></div></div></div>
+<div id="contactNoteFields" class="contact-note-fields hidden"><span class="details-section-label">MI DESCRIPCIÓN PRIVADA DE ESTA PERSONA</span><textarea id="contactNote" maxlength="1200" placeholder="Escribí acá lo que vos sabés o querés recordar sobre esta persona…"></textarea><p class="contact-note-hint" id="contactNoteHint">Solo vos podés leer y modificar esta descripción. No aparece en el perfil del contacto.</p><button class="details-action" id="saveContactNote" type="button">Guardar mi descripción</button></div></div></div>
 
 </main>
 <div class="prompt-overlay hidden" id="dailyPrompt" role="dialog" aria-modal="true" aria-labelledby="dailyPromptText"><div class="prompt-card"><div class="prompt-icon">✦</div><h2 id="dailyPromptText">¿Qué cosas nuevas han ocurrido hoy?</h2><button id="dailyPromptOk" type="button">Continuar</button></div></div>
@@ -255,15 +255,21 @@ async function checkDiaryUnread(){
  }catch(_){}
 }
 async function openDiaryChat(contact){
- activeContact=contact;$("chatName").textContent=contact.display_name;$("chatStatus").textContent="Abriendo conversación…";
+ activeContact=contact;activeConversation=null;$("chatName").textContent=contact.display_name;$("chatStatus").textContent="Abriendo conversación…";
  const av=$("chatAvatar");av.innerHTML="";if(contact.avatar_url){const im=document.createElement("img");im.src=contact.avatar_url;im.className="contact-avatar";av.append(im);}else av.textContent="✎";
- $("contactsList").classList.add("hidden");$("chatView").classList.remove("hidden");
- const pair=orderedPair(user.id,contact.user_id);
- let rows=await api("/rest/v1/diary_bot_conversations?user_low=eq."+pair[0]+"&user_high=eq."+pair[1]+"&select=*");
- if(!rows.length){try{rows=await api("/rest/v1/diary_bot_conversations?select=*",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({user_low:pair[0],user_high:pair[1]})});}catch(e){rows=await api("/rest/v1/diary_bot_conversations?user_low=eq."+pair[0]+"&user_high=eq."+pair[1]+"&select=*");}}
- if(!rows||!rows.length)throw new Error("No se pudo crear o recuperar la conversación.");
- activeConversation=rows[0];$("chatStatus").textContent=contactOnline(contact)?"Online":"Última vez en DIARY BOT";await refreshDiaryMessages();
- if(chatPoll)clearInterval(chatPoll);chatPoll=setInterval(function(){if(activeConversation)refreshDiaryMessages();},4500);
+ $("contactsList").classList.add("hidden");$("chatView").classList.remove("hidden");$("chatMessages").innerHTML="";
+ if(chatPoll)clearInterval(chatPoll);
+ try{
+  const pair=orderedPair(user.id,contact.user_id);
+  let rows=await api("/rest/v1/diary_bot_conversations?user_low=eq."+pair[0]+"&user_high=eq."+pair[1]+"&select=*");
+  if(!rows.length){try{rows=await api("/rest/v1/diary_bot_conversations?select=*",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({user_low:pair[0],user_high:pair[1]})});}catch(e){rows=await api("/rest/v1/diary_bot_conversations?user_low=eq."+pair[0]+"&user_high=eq."+pair[1]+"&select=*");}}
+  if(!rows||!rows.length)throw new Error("No se pudo crear o recuperar la conversación.");
+  activeConversation=rows[0];$("chatStatus").textContent=contactOnline(contact)?"Online":"Última vez en DIARY BOT";await refreshDiaryMessages();
+  chatPoll=setInterval(function(){if(activeConversation)refreshDiaryMessages();},4500);
+ }catch(err){
+  $("chatStatus").textContent="No se pudo abrir el chat";
+  const bubble=document.createElement("div");bubble.className="chat-bubble";bubble.textContent="No se pudo abrir la conversación: "+err.message;$("chatMessages").append(bubble);
+ }
 }
 async function refreshDiaryMessages(){
  if(!activeConversation)return;
