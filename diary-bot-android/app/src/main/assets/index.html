@@ -305,7 +305,7 @@ $("publishUpdate").addEventListener("click",async function(){
  try{await api("/rest/v1/diary_bot_app_updates",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({version_name:version,download_url:url,message:message,published_by:user.id})});alert("Actualización publicada para los contactos de DIARY BOT.");$("adminUpdateFields").classList.add("hidden");}
  catch(err){alert("No se pudo publicar: "+err.message);}
 });
-async async function checkLatestDiaryUpdate(){
+async function checkLatestDiaryUpdate(){
  try{
   const rows=await api("/rest/v1/diary_bot_app_updates?select=version_name,download_url,message,created_at&order=created_at.desc&limit=1");
   const box=$("releaseNotice");if(!rows.length||rows[0].version_name==="1.0.9"){box.classList.add("hidden");return;}
@@ -315,7 +315,7 @@ async async function checkLatestDiaryUpdate(){
   box.append(title,message,link);box.classList.remove("hidden");
  }catch(_){}
 }
-function loadDiaryAdmin(){
+async function loadDiaryAdmin(){
  if(!isDiaryAdmin)return;
  $("adminView").classList.remove("hidden");$("diaryView").classList.add("hidden");$("contactsView").classList.add("hidden");
  try{const rows=await api("/rest/v1/diary_bot_profiles?select=display_name,registered_at&order=registered_at.desc");const box=$("adminRegistrations");box.innerHTML="";
