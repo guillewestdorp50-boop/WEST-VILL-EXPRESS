@@ -421,6 +421,18 @@ $("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelea
 $("navDiary").addEventListener("click",function(){switchMain("diary");});
 $("navContacts").addEventListener("click",function(){switchMain("contacts");});
 /* Inicializar después de registrar todos los eventos. */
+/* Ajuste al viewport real del WebView, incluida la apertura del teclado. */
+function syncDiaryViewport(){
+ const vv=window.visualViewport;
+ const height=vv&&vv.height?vv.height:window.innerHeight;
+ const offset=vv&&Number.isFinite(vv.offsetTop)?vv.offsetTop:0;
+ document.documentElement.style.setProperty("--diary-visible-height",Math.max(240,height)+"px");
+ document.documentElement.style.setProperty("--diary-visible-offset",Math.max(0,offset)+"px");
+}
+syncDiaryViewport();
+window.addEventListener("resize",syncDiaryViewport,{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(syncDiaryViewport,120),{passive:true});
+if(window.visualViewport){window.visualViewport.addEventListener("resize",syncDiaryViewport,{passive:true});window.visualViewport.addEventListener("scroll",syncDiaryViewport,{passive:true});}
 boot();
 })();
 </script>
