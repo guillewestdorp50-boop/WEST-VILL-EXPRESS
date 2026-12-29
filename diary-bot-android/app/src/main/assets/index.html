@@ -100,7 +100,7 @@
  <div class="contacts-heading" style="display:flex;align-items:center;justify-content:space-between">CONTACTOS<button id="myProfileButton" type="button" style="border:0;background:transparent;color:#62849c;font-weight:700">Mi perfil</button></div>
  <div class="contacts-list" id="contactsList"><div class="welcome"><p>Cargando contactos…</p></div></div>
  <section class="chat-view hidden" id="chatView">
-  <div class="chat-head"><button class="chat-back" id="chatBack" type="button">‹</button><div class="contact-avatar" id="chatAvatar">✎</div><div class="chat-head-copy"><strong id="chatName">Contacto</strong><span id="chatStatus">En DIARY BOT</span></div><button class="chat-details" id="chatDetails" type="button">Detalles</button></div>
+  <div class="chat-head"><button class="chat-back" id="chatBack" type="button">‹</button><div class="contact-avatar" id="chatAvatar">✎</div><div class="chat-head-copy"><strong id="chatName">Contacto</strong><span id="chatStatus">En DIARY BOT</span></div><button class="chat-details" id="chatDetails" type="button">DETALLES</button></div>
   <div class="chat-messages" id="chatMessages"></div>
   <form class="chat-compose" id="chatForm"><textarea id="chatInput" maxlength="5000" rows="1" placeholder="Escribí un mensaje…" required></textarea><button type="submit">Enviar</button></form>
  </section>
@@ -112,8 +112,6 @@
  <h2 id="detailsName">Nombre</h2><div class="relationship" id="relationshipLabel"><span class="relationship-dot"></span>Relación neutral</div>
  <div class="details-bio" id="detailsBio"></div>
  <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><textarea id="profileBio" maxlength="500" placeholder="Tu biografía…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
- <button class="details-action hidden" id="adminUpdateButton" type="button">Enviar actualización a mis contactos</button><button class="details-action details-secondary hidden" id="adminPanelButton" type="button">Ver registros de DIARY BOT</button>
- <div id="adminUpdateFields" class="hidden"><input id="releaseVersion" placeholder="Versión (ej. 1.1.1)"><button class="photo-picker" id="chooseReleaseApk" type="button"><span class="photo-picker-icon">＋</span><span id="releaseApkName">Seleccionar APK</span></button><input id="releaseApk" class="photo-file-hidden" type="file" accept=".apk,application/vnd.android.package-archive"><textarea id="releaseMessage" maxlength="1000" placeholder="Mensaje para tus contactos"></textarea><button class="details-action" id="publishUpdate" type="button">Publicar actualización</button></div>
 </div></div>
 
 </main>
@@ -212,7 +210,6 @@ async function ensureDiaryProfile(){
 function switchMain(which){
  $("diaryView").classList.toggle("hidden",which!=="diary");
  $("contactsView").classList.toggle("hidden",which!=="contacts");
- $("adminView").classList.add("hidden");
  $("navDiary").classList.toggle("active",which==="diary");
  $("navContacts").classList.toggle("active",which==="contacts");
  $("chatView").classList.add("hidden");
@@ -299,9 +296,6 @@ async function showDiaryDetails(contact){
  $("detailsName").textContent=c.display_name;$("detailsBio").textContent=c.bio||"";
  const av=$("detailsAvatar");av.innerHTML="";av.classList.remove("hidden");av.style.display="grid";if(c.avatar_url){av.style.display="block";const im=document.createElement("img");im.src=c.avatar_url;im.alt="Foto de "+(c.display_name||"contacto");im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block";av.appendChild(im);}else{av.textContent="✎";} $("detailsBook").classList.add("hidden");
  $("ownProfileFields").classList.toggle("hidden",!own);
- $("adminUpdateButton").classList.toggle("hidden",!(own&&isDiaryAdmin));
- $("adminPanelButton").classList.toggle("hidden",!(own&&isDiaryAdmin));
- $("adminUpdateFields").classList.add("hidden");
  if(own){$("profileName").value=c.display_name;$("profileBio").value=c.bio||"";}
  const label=$("relationshipLabel");
  if(own){label.innerHTML='<span class="relationship-dot"></span>Tu perfil';}
@@ -318,8 +312,9 @@ $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this
 $("chooseProfilePhoto").addEventListener("click",function(){$("profilePhoto").click();});
 $("profilePhoto").addEventListener("change",function(){const f=this.files&&this.files[0],hint=$("photoPickerHint");if(!f){$("photoPickerText").textContent="Elegir imagen";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";return;}if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3*1024*1024){this.value="";$("photoPickerText").textContent="Elegir imagen";hint.textContent="Formato no válido o imagen mayor a 3 MB.";hint.style.color="#a45c5c";return;}$("photoPickerText").textContent=f.name;hint.textContent="Imagen seleccionada · guardá el perfil para aplicarla.";hint.style.color="#6d8190";});
 $("saveProfile").addEventListener("click",async function(){
- const name=$("profileName").value.trim(),bio=$("profileBio").value.trim(),file=$("profilePhoto").files[0];
+  const name=$("profileName").value.trim(),bio=$("profileBio").value.trim(),file=$("profilePhoto").files[0],saveButton=this;
  if(!name){alert("Escribí tu nombre.");return;}
+  saveButton.disabled=true;saveButton.textContent="Guardando…";
  try{
   let avatar=ownProfile.avatar_url;
   if(file){
@@ -330,27 +325,9 @@ $("saveProfile").addEventListener("click",async function(){
    avatar=SUPABASE_URL+"/storage/v1/object/public/diary-bot-avatars/"+objectPath;
   }
   await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,bio:bio,avatar_url:avatar,updated_at:new Date().toISOString()})});
-  ownProfile={...ownProfile,display_name:name,bio:bio,avatar_url:avatar};$("detailsOverlay").classList.add("hidden");alert("Perfil actualizado.");loadDiaryContacts();
- }catch(err){alert("No se pudo guardar el perfil: "+err.message);}
-});
-$("adminUpdateButton").addEventListener("click",function(){$("adminUpdateFields").classList.toggle("hidden");});
-$("adminPanelButton").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");loadDiaryAdmin();});
-$("chooseReleaseApk").addEventListener("click",()=>$("releaseApk").click());
-$("releaseApk").addEventListener("change",function(){const f=this.files&&this.files[0];$("releaseApkName").textContent=f?f.name:"Seleccionar APK";});
-$("publishUpdate").addEventListener("click",async function(){
- const version=$("releaseVersion").value.trim(),file=$("releaseApk").files[0],message=$("releaseMessage").value.trim();
- if(!/^\d+\.\d+\.\d+$/.test(version)||!file||!file.name.toLowerCase().endsWith(".apk")||file.size>25000000){alert("Elegí un APK válido de hasta 25 MB e ingresá la versión (ej. 1.1.1).");return;}
- const btn=this;btn.disabled=true;btn.textContent="Subiendo APK…";
- try{
-  const path=encodeURIComponent(version)+"/DIARY-BOT-"+version+".apk";
-  const response=await fetch(SUPABASE_URL+"/storage/v1/object/diary-bot-releases/"+path,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/vnd.android.package-archive","x-upsert":"true"},body:file});
-  if(!response.ok){let e={};try{e=await response.json();}catch(_){}throw new Error(e.message||"No se pudo subir el APK.");}
-  const url=SUPABASE_URL+"/storage/v1/object/public/diary-bot-releases/"+path;
-  await api("/rest/v1/diary_bot_app_updates",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({version_name:version,download_url:url,message:message||"Hay una nueva versión disponible.",published_by:user.id})});
-  alert("Actualización publicada. Tus contactos recibirán el aviso dentro de DIARY BOT.");
-  $("adminUpdateFields").classList.add("hidden");$("releaseApk").value="";$("releaseApkName").textContent="Seleccionar APK";checkLatestDiaryUpdate();
- }catch(err){alert("No se pudo publicar: "+err.message);}
- finally{btn.disabled=false;btn.textContent="Publicar actualización";}
+   ownProfile={...ownProfile,display_name:name,bio:bio,avatar_url:avatar};$("profilePhoto").value="";$("photoPickerText").textContent="Elegir imagen";$("photoPickerHint").textContent="JPG, PNG o WEBP · máximo 3 MB";$("detailsOverlay").classList.add("hidden");alert("Perfil actualizado.");loadDiaryContacts();
+  }catch(err){$("photoPickerHint").textContent="No se pudo guardar: "+err.message;$("photoPickerHint").style.color="#a45c5c";alert("No se pudo guardar el perfil: "+err.message);}
+  finally{saveButton.disabled=false;saveButton.textContent="Guardar perfil";}
 });
 let latestDiaryRelease=null;
 function compareVersions(a,b){const x=String(a||"0").split(".").map(Number),y=String(b||"0").split(".").map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
@@ -369,18 +346,3 @@ async function checkLatestDiaryUpdate(){
  }catch(_){status.textContent="AL DÍA";status.classList.remove("update");status.dataset.update="no";}
 }
 $("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelease&&compareVersions(latestDiaryRelease.version_name,APP_VERSION)>0){const a=document.querySelector("#releaseNotice a");if(a)a.click();}});
-async function loadDiaryAdmin(){
- if(!isDiaryAdmin)return;
- $("adminView").classList.remove("hidden");$("diaryView").classList.add("hidden");$("contactsView").classList.add("hidden");
- try{const rows=await api("/rest/v1/diary_bot_registrations?select=display_name,registered_at&order=registered_at.desc");const box=$("adminRegistrations");box.innerHTML="";
- rows.forEach(function(p){const row=document.createElement("div");row.className="admin-row";row.textContent=p.display_name+" · "+new Date(p.registered_at).toLocaleString("es-AR");box.append(row);});
- }catch(err){$("adminRegistrations").textContent=err.message;}
-}
-$("navDiary").addEventListener("click",function(){switchMain("diary");});
-$("navContacts").addEventListener("click",function(){switchMain("contacts");});
-
-boot();
-})();
-</script>
-</body>
-</html>
