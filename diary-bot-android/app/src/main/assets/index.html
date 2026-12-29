@@ -60,10 +60,13 @@
 
 .photo-picker-wrap{margin:12px 0 4px;text-align:left}.photo-picker-label{display:block;font-size:10px;letter-spacing:.12em;font-weight:800;color:#748797;margin-bottom:7px}.photo-file-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.photo-picker{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #d5e2e9;border-radius:22px;background:#edf4f7;color:#52758c;padding:11px 14px;font:600 12px inherit;text-align:left}.photo-picker-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#d4e8f1;color:#4c86a6;font-size:20px;line-height:1}.photo-picker:active{background:#e1edf3}.photo-picker-hint{font-size:10px;color:#8a99a4;margin:6px 2px 0}
 
-/* DIARY BOT 1.2.0 · chat responsive y navegación estable */
+/* DIARY BOT 1.2.2 · chat y perfil independientes */
 html,body{min-height:0;overscroll-behavior:none}
 .app-shell{height:var(--diary-visible-height,100dvh);min-height:0;position:relative;overflow:hidden}
 .contacts-view{position:relative;flex:1 1 0;min-height:0;height:0;overflow:hidden}
+.profile-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#f3f6f8}
+.profile-content{flex:1;min-height:0;overflow:auto;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-width:620px;width:100%;align-self:center}
+.profile-content #ownProfileFields{display:block!important;background:#fff;border:1px solid #dce5eb;border-radius:16px;padding:16px}
 .contacts-list{flex:1 1 0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
 .contact-row{width:100%;min-width:0;gap:10px;padding:11px 13px}
 .contact-copy{flex:1 1 0;min-width:0;overflow:hidden}
@@ -113,7 +116,7 @@ html,body{min-height:0;overscroll-behavior:none}
 <main class="app-shell hidden" id="appShell">
 <header class="header"><div class="avatar">✎</div><div class="head-copy"><h1>DIARY BOT</h1><p><span class="online-dot"></span><span id="accountLabel">Tu bitácora personal y privada</span></p></div><button class="release-status" id="releaseStatusButton" type="button" aria-live="polite">AL DÍA</button><button class="logout" id="logout" type="button">Salir</button></header>
 
-<nav class="main-nav" id="mainNav"><button type="button" class="active" id="navDiary">DIARIO</button><button type="button" id="navContacts">CONTACTOS</button></nav>
+<nav class="main-nav" id="mainNav"><button type="button" class="active" id="navDiary">DIARIO</button><button type="button" id="navContacts">CONTACTOS</button><button type="button" id="navProfile">MI PERFIL</button></nav>
 <div id="releaseNotice" class="hidden" style="margin:12px;padding:13px;background:#e7f2e8;border:1px solid #c8e0cb;border-radius:12px;color:#446c4b;font-size:12px"></div><div id="unreadNotice" class="hidden" style="margin:10px 12px;padding:11px 13px;background:#eaf2f8;border:1px solid #d2e2ed;border-radius:12px;color:#496b83;font-size:12px;cursor:pointer"></div>
 <section class="diary" id="diaryView">
 <div class="top"><p class="eyebrow">TU ESPACIO PRIVADO</p><h2>DIARIO BOT</h2><p>Guardá tus recuerdos y registrá lo importante.</p></div>
@@ -124,7 +127,7 @@ html,body{min-height:0;overscroll-behavior:none}
 </section>
 
 <section class="contacts-view hidden" id="contactsView">
- <div class="contacts-heading" style="display:flex;align-items:center;justify-content:space-between">CONTACTOS<button id="myProfileButton" type="button" style="border:0;background:transparent;color:#62849c;font-weight:700">Mi perfil</button></div>
+ <div class="contacts-heading">CONTACTOS</div>
  <div class="contacts-list" id="contactsList"><div class="welcome"><p>Cargando contactos…</p></div></div>
  <section class="chat-view hidden" id="chatView">
   <div class="chat-head"><button class="chat-back" id="chatBack" type="button">‹</button><div class="contact-avatar" id="chatAvatar">✎</div><div class="chat-head-copy"><strong id="chatName">Contacto</strong><span id="chatStatus">En DIARY BOT</span></div><button class="chat-details" id="chatDetails" type="button">DETALLES</button></div>
@@ -132,20 +135,20 @@ html,body{min-height:0;overscroll-behavior:none}
   <form class="chat-compose" id="chatForm"><textarea id="chatInput" maxlength="5000" rows="1" placeholder="Escribí un mensaje…" required></textarea><button type="submit">Enviar</button></form>
  </section>
 </section>
+<section class="profile-view hidden" id="profileView"><div class="contacts-heading">MI PERFIL</div><div class="profile-content"><div id="ownProfileFields"><input id="profileName" maxlength="60" placeholder="Tu nombre"><span class="details-section-label">MI BIOGRAFÍA</span><textarea id="profileBio" maxlength="1200" placeholder="Contá algo sobre vos…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button><div class="invite-panel"><span class="details-section-label">TU CÓDIGO PARA INVITAR CONTACTOS</span><div class="invite-code" id="myInviteCode">CARGANDO…</div><button id="copyInviteCode" type="button">Copiar mi código</button><p class="invite-hint" id="inviteStatus">Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto.</p><span class="details-section-label">¿TE INVITARON? INGRESÁ SU CÓDIGO</span><input id="enterInviteCode" maxlength="10" placeholder="Código de invitación"><button id="acceptInviteCode" type="button">Aceptar invitación</button></div></div></div></section>
 
 <div class="details-overlay hidden" id="detailsOverlay" role="dialog" aria-modal="true"><div class="details-card">
  <button class="details-close" id="detailsClose" type="button">×</button>
  <div class="details-book hidden" id="detailsBook" aria-hidden="true"></div><div class="details-avatar" id="detailsAvatar">✎</div>
  <h2 id="detailsName">Nombre</h2><div class="details-bio" id="detailsBio"></div><div class="relationship" id="relationshipLabel"><span class="relationship-dot"></span>Relación neutral</div>
- <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><span class="details-section-label">MI BIOGRAFÍA</span><textarea id="profileBio" maxlength="1200" placeholder="Contá algo sobre vos…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button><div class="invite-panel"><span class="details-section-label">TU CÓDIGO PARA INVITAR CONTACTOS</span><div class="invite-code" id="myInviteCode">CARGANDO…</div><button id="copyInviteCode" type="button">Copiar mi código</button><p class="invite-hint" id="inviteStatus">Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto.</p><span class="details-section-label">¿TE INVITARON? INGRESÁ SU CÓDIGO</span><input id="enterInviteCode" maxlength="10" placeholder="Código de invitación"><button id="acceptInviteCode" type="button">Aceptar invitación</button></div></div>
-<div id="contactNoteFields" class="contact-note-fields hidden"><div id="contactNoteDisplay" class="contact-bio-display" role="button" tabindex="0" data-placeholder="Aquí escribí lo que quieras de este contacto. Quién es y qué rol cumple en tu vida. Solo tú puedes ver lo que escribís sobre él. Al terminar, tocá fuera del texto para guardar. Para editarlo más adelante, tocá el mismo texto."></div><textarea id="contactNote" class="contact-bio-editor" maxlength="1200" readonly aria-label="Descripción privada de este contacto"></textarea></div></div></div>
+ <div id="contactNoteFields" class="contact-note-fields hidden"><div id="contactNoteDisplay" class="contact-bio-display" role="button" tabindex="0" data-placeholder="Aquí escribí lo que quieras de este contacto. Quién es y qué rol cumple en tu vida. Solo tú puedes ver lo que escribís sobre él. Al terminar, tocá fuera del texto para guardar. Para editarlo más adelante, tocá el mismo texto."></div><textarea id="contactNote" class="contact-bio-editor" maxlength="1200" readonly aria-label="Descripción privada de este contacto"></textarea></div></div></div>
 
 </main>
 <div class="prompt-overlay hidden" id="dailyPrompt" role="dialog" aria-modal="true" aria-labelledby="dailyPromptText"><div class="prompt-card"><div class="prompt-icon">✦</div><h2 id="dailyPromptText">¿Qué cosas nuevas han ocurrido hoy?</h2><button id="dailyPromptOk" type="button">Continuar</button></div></div>
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.2.1";
+const APP_VERSION="1.2.2";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -237,10 +240,13 @@ async function ensureDiaryProfile(){
 function switchMain(which){
  $("diaryView").classList.toggle("hidden",which!=="diary");
  $("contactsView").classList.toggle("hidden",which!=="contacts");
+ $("profileView").classList.toggle("hidden",which!=="profile");
  $("navDiary").classList.toggle("active",which==="diary");
  $("navContacts").classList.toggle("active",which==="contacts");
- $("chatView").classList.add("hidden");
+ $("navProfile").classList.toggle("active",which==="profile");
+ $("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");
  if(which==="contacts")loadDiaryContacts();
+ if(which==="profile")loadOwnProfileSection();
 }
 async function loadDiaryContacts(){
  try{
@@ -354,10 +360,11 @@ $("chatForm").addEventListener("submit",async function(e){
 $("chatBack").addEventListener("click",async function(){if(chatPoll)clearInterval(chatPoll);chatPoll=null;activeConversation=null;$("chatView").classList.add("hidden");$("contactsList").classList.remove("hidden");await loadDiaryContacts();});
 async function showDiaryDetails(contact){
  const own=!contact||contact.user_id===user.id;const c=contact||ownProfile;detailsContact=own?null:c;
+ if(own){switchMain("profile");return;}
  $("detailsName").textContent=c.display_name;
  const av=$("detailsAvatar");av.innerHTML="";av.classList.remove("hidden");av.style.display="grid";if(c.avatar_url){av.style.display="block";const im=document.createElement("img");im.src=c.avatar_url;im.alt="Foto de "+(c.display_name||"contacto");im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block";av.appendChild(im);}else{av.textContent="✎";} $("detailsBook").classList.add("hidden");
- $("ownProfileFields").classList.toggle("hidden",!own);$("contactNoteFields").classList.toggle("hidden",own);
- if(own){$("profileName").value=c.display_name;$("profileBio").value=c.bio||"";$("detailsBio").textContent=c.bio||"Todavía no escribiste tu biografía.";$("myInviteCode").textContent=ownInviteCode||"No disponible";$("enterInviteCode").value="";$("inviteStatus").textContent="Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto.";}else{$("detailsBio").textContent=c.bio||"Esta persona todavía no agregó una biografía.";$("contactNote").value="";$("contactNote").readOnly=true;$("contactNote").classList.add("hidden");$("contactNoteDisplay").classList.remove("hidden");$("contactNoteDisplay").textContent="";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");const privateBio=notes.length?notes[0].bio||"":"";$("contactNote").value=privateBio;$("contactNoteDisplay").textContent=privateBio;}catch(err){$("contactNoteDisplay").textContent="No se pudo cargar tu descripción privada. Volvé a tocar para reintentar.";console.error("Error al cargar descripción privada",err);}}
+ $("contactNoteFields").classList.remove("hidden");
+ $("detailsBio").textContent=c.bio||"Esta persona todavía no agregó una biografía.";$("contactNote").value="";$("contactNote").readOnly=true;$("contactNote").classList.add("hidden");$("contactNoteDisplay").classList.remove("hidden");$("contactNoteDisplay").textContent="";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");const privateBio=notes.length?notes[0].bio||"":"";$("contactNote").value=privateBio;$("contactNoteDisplay").textContent=privateBio;}catch(err){$("contactNoteDisplay").textContent="No se pudo cargar tu descripción privada. Volvé a tocar para reintentar.";console.error("Error al cargar descripción privada",err);}}
  const label=$("relationshipLabel");
  if(own){label.innerHTML='<span class="relationship-dot"></span>Tu perfil';}
  else{
@@ -366,6 +373,7 @@ async function showDiaryDetails(contact){
  }
  $("detailsOverlay").classList.remove("hidden");
 }
+function loadOwnProfileSection(){const c=ownProfile;if(!c)return;$("profileName").value=c.display_name||"";$("profileBio").value=c.bio||"";$("myInviteCode").textContent=ownInviteCode||"No disponible";$("enterInviteCode").value="";$("inviteStatus").textContent="Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto."; }
 $("chatDetails").addEventListener("click",function(){if(activeContact)showDiaryDetails(activeContact);});
 $("chatAvatar").addEventListener("click",function(){if(activeContact)showDiaryDetails(activeContact);});
 async function persistContactBio(){if(!detailsContact)return;const bio=$("contactNote").value.trim();try{await api("/rest/v1/diary_bot_contact_notes?on_conflict=owner_id%2Ccontact_id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({owner_id:user.id,contact_id:detailsContact.user_id,bio:bio,updated_at:new Date().toISOString()})});$("contactNoteDisplay").textContent=bio;}catch(err){$("contactNoteDisplay").textContent=bio||"No se pudo guardar. Tocá para reintentar.";}}
@@ -375,7 +383,7 @@ $("contactNoteDisplay").addEventListener("click",beginContactBioEdit);
 $("contactNoteDisplay").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();beginContactBioEdit();}});
 $("contactNote").addEventListener("blur",finishContactBioEdit);
 document.addEventListener("pointerdown",function(e){const editor=$("contactNote"),display=$("contactNoteDisplay");if(!editor.readOnly&&e.target!==editor&&!display.contains(e.target))editor.blur();});
-$("myProfileButton").addEventListener("click",function(){showDiaryDetails(ownProfile);});
+$("navProfile").addEventListener("click",function(){switchMain("profile");});
 $("copyInviteCode").addEventListener("click",async function(){if(!ownInviteCode)return;try{await navigator.clipboard.writeText(ownInviteCode);$("inviteStatus").textContent="Código copiado. Enviá este código junto con el APK.";}catch(_){$("inviteStatus").textContent="Tu código es "+ownInviteCode+". Mantenelo presionado para copiarlo.";} });
 $("acceptInviteCode").addEventListener("click",async function(){const code=$("enterInviteCode").value.trim().toUpperCase();if(!code){$("inviteStatus").textContent="Ingresá el código que te compartieron.";return;}const b=this;b.disabled=true;b.textContent="Verificando…";try{await api("/rest/v1/rpc/diary_bot_accept_invite",{method:"POST",body:JSON.stringify({p_code:code})});$("inviteStatus").textContent="Invitación aceptada. Ya pueden encontrarse y chatear.";$("enterInviteCode").value="";await loadDiaryContacts();}catch(err){$("inviteStatus").textContent=err.message;}finally{b.disabled=false;b.textContent="Aceptar invitación";}});
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
@@ -420,6 +428,7 @@ $("releaseStatusButton").addEventListener("click",function(){if(latestDiaryRelea
 /* Navegación principal: conectar explícitamente ambos botones. */
 $("navDiary").addEventListener("click",function(){switchMain("diary");});
 $("navContacts").addEventListener("click",function(){switchMain("contacts");});
+$("navProfile").addEventListener("click",function(){switchMain("profile");});
 /* Inicializar después de registrar todos los eventos. */
 /* Ajuste al viewport real del WebView, incluida la apertura del teclado. */
 function syncDiaryViewport(){
