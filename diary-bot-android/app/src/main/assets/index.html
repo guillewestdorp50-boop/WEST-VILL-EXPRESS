@@ -164,7 +164,7 @@ async function syncAll(){
 async function saveEntry(e){if(!user)return;try{await api("/rest/v1/diary_bot_entries?on_conflict=owner_id%2Cid",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({owner_id:user.id,id:e.id,body:e.body,created_at:e.createdAt,updated_at:e.updatedAt||e.createdAt})});setSync("Guardado y sincronizado.");}catch(err){setSync("Guardado en este teléfono. Se sincronizará cuando vuelva la conexión.");}}
 async function deleteRemote(id){try{await api("/rest/v1/diary_bot_entries?id=eq."+encodeURIComponent(id),{method:"DELETE"});}catch(_){setSync("Eliminado del teléfono; pendiente de sincronizar.");}}
 function setNativeReminder(enabled){try{if(window.DiaryNative)window.DiaryNative.setReminderEnabled(!!enabled);}catch(_){}}
-function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(!releasePoll)releasePoll=setInterval(checkLatestDiaryUpdate,30000);if(!unreadPoll)unreadPoll=setInterval(checkDiaryUnread,9000);checkDiaryUnread();if(showDailyPrompt)showDailyQuestion();}
+function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(!releasePoll)releasePoll=setInterval(checkLatestDiaryUpdate,30000);if(!unreadPoll)unreadPoll=setInterval(checkDiaryUnread,9000);if(!presencePoll)presencePoll=setInterval(updateDiaryPresence,45000);checkDiaryUnread();updateDiaryPresence();if(showDailyPrompt)showDailyQuestion();}
 function showDailyQuestion(){const modal=$("dailyPrompt");modal.classList.remove("hidden");const sound=$("dailyPromptSound");try{sound.currentTime=0;const play=sound.play();if(play&&play.catch)play.catch(()=>{});}catch(_){}}
 function closeDailyQuestion(){$("dailyPrompt").classList.add("hidden");}
 window.showDailyQuestionFromNative=function(){if(user&&entries.length>0)showDailyQuestion();};
@@ -185,7 +185,7 @@ window.handleAuthCallback=async function(raw){try{const uri=new URL(raw);const p
 async function boot(){try{const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");if(saved?.access_token){session=saved;try{user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}catch(_){if(session.refresh_token){await refreshSession();user=await request("/auth/v1/user",{token:session.access_token});await syncAll();showApp();return;}}}}catch(_){}clearSession();showAuth();setMode("login");}
 
 /* DIARY BOT · contactos y mensajería */
-let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,isDiaryAdmin=false,releasePoll=null,unreadPoll=null;
+let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ownProfile=null,isDiaryAdmin=false,releasePoll=null,unreadPoll=null,presencePoll=null;
 function escText(v){return String(v||"");}
 function avatarNode(url,label,cls){if(url){return '<img class="'+cls+'" src="'+url.replace(/"/g,"&quot;")+'" alt="">';}return '<div class="'+cls+'">✎</div>';}
 async function ensureDiaryProfile(){
@@ -229,11 +229,16 @@ async function loadDiaryContacts(){
    const name=document.createElement("strong");name.textContent=c.display_name;
    const preview=document.createElement("span");preview.textContent=c.bio||"Tocá para iniciar una conversación";
    copy.append(name,preview);row.append(copy);
-   const time=document.createElement("span");time.className="contact-time";time.textContent=c.last_seen_at?"DIARY BOT":"";row.append(time);
+   const time=document.createElement("span");time.className="contact-time";time.textContent=contactOnline(c)?"Online":(c.last_seen_at?"Últ. vez":"");row.append(time);
    row.addEventListener("click",function(){openDiaryChat(c);});box.append(row);
   });
  }catch(err){$("contactsList").textContent="No se pudieron cargar los contactos: "+err.message;}
 }
+async function updateDiaryPresence(){
+ if(!user||!ownProfile)return;
+ try{await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()})});}catch(_){}
+}
+function contactOnline(c){return !!(c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<120000);}
 function orderedPair(a,b){return a<b?[a,b]:[b,a];}
 async function checkDiaryUnread(){
  try{
@@ -249,7 +254,7 @@ async function checkDiaryUnread(){
  }catch(_){}
 }
 async function openDiaryChat(contact){
- activeContact=contact;$("chatName").textContent=contact.display_name;$("chatStatus").textContent="DIARY BOT";
+ activeContact=contact;$("chatName").textContent=contact.display_name;$("chatStatus").textContent=contactOnline(contact)?"Online":"Última vez en DIARY BOT";
  const av=$("chatAvatar");av.innerHTML="";if(contact.avatar_url){const im=document.createElement("img");im.src=contact.avatar_url;im.className="contact-avatar";av.append(im);}else av.textContent="✎";
  $("contactsList").classList.add("hidden");$("chatView").classList.remove("hidden");
  const pair=orderedPair(user.id,contact.user_id);
