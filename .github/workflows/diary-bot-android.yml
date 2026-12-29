@@ -1,4 +1,5 @@
 name: Build DIARY BOT APK
+# Contact Details photo rendering and profile layout fix
 
 on:
   workflow_dispatch:
