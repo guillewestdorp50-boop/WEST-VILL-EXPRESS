@@ -57,6 +57,7 @@
 .admin-row{padding:10px 0;border-bottom:1px solid #edf1f4;color:#526779;font-size:12px}
 .hidden{display:none!important}
 
+.photo-picker-wrap{margin:12px 0 4px;text-align:left}.photo-picker-label{display:block;font-size:10px;letter-spacing:.12em;font-weight:800;color:#748797;margin-bottom:7px}.photo-file-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.photo-picker{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #d5e2e9;border-radius:22px;background:#edf4f7;color:#52758c;padding:11px 14px;font:600 12px inherit;text-align:left}.photo-picker-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#d4e8f1;color:#4c86a6;font-size:20px;line-height:1}.photo-picker:active{background:#e1edf3}.photo-picker-hint{font-size:10px;color:#8a99a4;margin:6px 2px 0}
 </style>
 </head>
 <body>
@@ -110,7 +111,7 @@
  <div class="details-book" aria-hidden="true"></div><div class="details-avatar" id="detailsAvatar">✎</div>
  <h2 id="detailsName">Nombre</h2><div class="relationship" id="relationshipLabel"><span class="relationship-dot"></span>Relación neutral</div>
  <div class="details-bio" id="detailsBio"></div>
- <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><textarea id="profileBio" maxlength="500" placeholder="Tu biografía…"></textarea><label style="display:block;text-align:left;font-size:11px;color:#748797;margin-top:8px">Foto de perfil<input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
+ <div id="ownProfileFields" class="hidden"><input id="profileName" maxlength="60" placeholder="Tu nombre"><textarea id="profileBio" maxlength="500" placeholder="Tu biografía…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button></div>
  <button class="details-action hidden" id="adminUpdateButton" type="button">Enviar actualización a mis contactos</button><button class="details-action details-secondary hidden" id="adminPanelButton" type="button">Ver registros de DIARY BOT</button>
  <div id="adminUpdateFields" class="hidden"><input id="releaseVersion" placeholder="Versión (ej. 1.1.0)"><input id="releaseUrl" type="url" placeholder="Enlace directo al APK"><textarea id="releaseMessage" maxlength="1000" placeholder="Mensaje para tus contactos"></textarea><button class="details-action" id="publishUpdate" type="button">Publicar actualización</button></div>
 </div></div>
@@ -313,13 +314,17 @@ $("chatDetails").addEventListener("click",function(){showDiaryDetails(activeCont
 $("myProfileButton").addEventListener("click",function(){showDiaryDetails(ownProfile);});
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
 $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this.classList.add("hidden");});
+$("chooseProfilePhoto").addEventListener("click",function(){$("profilePhoto").click();});
+$("profilePhoto").addEventListener("change",function(){const f=this.files&&this.files[0],hint=$("photoPickerHint");if(!f){$("photoPickerText").textContent="Elegir imagen";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";return;}if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3*1024*1024){this.value="";$("photoPickerText").textContent="Elegir imagen";hint.textContent="Formato no válido o imagen mayor a 3 MB.";hint.style.color="#a45c5c";return;}$("photoPickerText").textContent=f.name;hint.textContent="Imagen seleccionada · guardá el perfil para aplicarla.";hint.style.color="#6d8190";});
 $("saveProfile").addEventListener("click",async function(){
  const name=$("profileName").value.trim(),bio=$("profileBio").value.trim(),file=$("profilePhoto").files[0];
  if(!name){alert("Escribí tu nombre.");return;}
  try{
   let avatar=ownProfile.avatar_url;
   if(file){
-   const ext=(file.type.split("/")[1]||"jpg").replace("jpeg","jpg");const objectPath=user.id+"/"+Date.now()+"."+ext;
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>3*1024*1024)throw new Error("Elegí una imagen JPG, PNG o WEBP de hasta 3 MB.");
+   $("photoPickerHint").textContent="Subiendo fotografía…";
+   const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const objectPath=user.id+"/"+Date.now()+"."+ext;
    await api("/storage/v1/object/diary-bot-avatars/"+objectPath,{method:"POST",headers:{"Content-Type":file.type,"x-upsert":"true"},body:file});
    avatar=SUPABASE_URL+"/storage/v1/object/public/diary-bot-avatars/"+objectPath;
   }
