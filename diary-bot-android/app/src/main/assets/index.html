@@ -148,7 +148,7 @@ html,body{min-height:0;overscroll-behavior:none}
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.2.3";
+const APP_VERSION="1.2.4";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -364,7 +364,7 @@ async function showDiaryDetails(contact){
  $("detailsName").textContent=c.display_name;
  const av=$("detailsAvatar");av.innerHTML="";av.classList.remove("hidden");av.style.display="grid";if(c.avatar_url){av.style.display="block";const im=document.createElement("img");im.src=c.avatar_url;im.alt="Foto de "+(c.display_name||"contacto");im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block";av.appendChild(im);}else{av.textContent="✎";} $("detailsBook").classList.add("hidden");
  $("contactNoteFields").classList.remove("hidden");
- $("detailsBio").textContent=c.bio||"Esta persona todavía no agregó una biografía.";$("contactNote").value="";$("contactNote").readOnly=true;$("contactNote").classList.add("hidden");$("contactNoteDisplay").classList.remove("hidden");$("contactNoteDisplay").textContent="";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");const privateBio=notes.length?notes[0].bio||"":"";$("contactNote").value=privateBio;$("contactNoteDisplay").textContent=privateBio;}catch(err){$("contactNoteDisplay").textContent="No se pudo cargar tu descripción privada. Volvé a tocar para reintentar.";console.error("Error al cargar descripción privada",err);}}
+ $("detailsBio").textContent=c.bio||"Esta persona todavía no agregó una biografía.";$("contactNote").value="";$("contactNote").readOnly=true;$("contactNote").classList.add("hidden");$("contactNoteDisplay").classList.remove("hidden");$("contactNoteDisplay").textContent="";try{const notes=await api("/rest/v1/diary_bot_contact_notes?owner_id=eq."+encodeURIComponent(user.id)+"&contact_id=eq."+encodeURIComponent(c.user_id)+"&select=bio");const privateBio=notes.length?notes[0].bio||"":"";$("contactNote").value=privateBio;$("contactNoteDisplay").textContent=privateBio;}catch(err){$("contactNoteDisplay").textContent="No se pudo cargar tu descripción privada. Volvé a tocar para reintentar.";console.error("Error al cargar descripción privada",err);}
  const label=$("relationshipLabel");
  if(own){label.innerHTML='<span class="relationship-dot"></span>Tu perfil';}
  else{
