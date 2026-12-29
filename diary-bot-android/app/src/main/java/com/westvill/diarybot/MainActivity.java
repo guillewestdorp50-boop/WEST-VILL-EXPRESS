@@ -19,6 +19,7 @@ import android.graphics.Color;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
 import android.webkit.DownloadListener;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
@@ -38,6 +39,8 @@ public class MainActivity extends Activity {
     private String pendingAuthUrl;
     private boolean pendingPrompt = false;
     private boolean pageReady = false;
+    private ValueCallback<Uri[]> pendingFileCallback;
+    private static final int IMAGE_PICKER_REQUEST = 7401;
 
     private SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
 
@@ -62,7 +65,7 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
@@ -89,7 +92,18 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
+                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
+                pendingFileCallback = filePathCallback;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("image/*");
+                try { startActivityForResult(Intent.createChooser(pick, "Elegir fotografía"), IMAGE_PICKER_REQUEST); }
+                catch (Exception ex) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; return false; }
+                return true;
+            }
+        });
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             try {
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
@@ -108,6 +122,16 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == IMAGE_PICKER_REQUEST && pendingFileCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) result = new Uri[]{data.getData()};
+            pendingFileCallback.onReceiveValue(result);
+            pendingFileCallback = null;
+        }
     }
 
     private class ReminderBridge {
