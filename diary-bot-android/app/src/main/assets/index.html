@@ -189,7 +189,7 @@ let diaryContacts=[],activeContact=null,activeConversation=null,chatPoll=null,ow
 function escText(v){return String(v||"");}
 function avatarNode(url,label,cls){if(url){return '<img class="'+cls+'" src="'+url.replace(/"/g,"&quot;")+'" alt="">';}return '<div class="'+cls+'">✎</div>';}
 async function ensureDiaryProfile(){
- const profilePath="/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,bio,last_seen_at,updated_at";
+ const profilePath="/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,last_seen_at,updated_at";
  let rows=await api(profilePath);
  const label=(user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name))||(user.email||"Usuario").split("@")[0];
  if(!rows.length){
@@ -217,7 +217,7 @@ function switchMain(which){
 }
 async function loadDiaryContacts(){
  try{
-  diaryContacts=await api("/rest/v1/diary_bot_profiles?user_id=neq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,bio,last_seen_at&order=display_name.asc");
+  diaryContacts=await api("/rest/v1/diary_bot_profiles?user_id=neq."+encodeURIComponent(user.id)+"&select=user_id,display_name,avatar_url,last_seen_at&order=display_name.asc");
   const box=$("contactsList");box.innerHTML="";
   if(!diaryContacts.length){box.innerHTML='<div class="welcome"><span>✦</span><strong>Tu lista está esperando</strong><p>Cuando otras personas se registren en DIARY BOT, aparecerán acá automáticamente.</p></div>';return;}
   diaryContacts.forEach(function(c){
