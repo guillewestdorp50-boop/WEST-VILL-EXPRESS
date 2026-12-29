@@ -67,6 +67,23 @@ html,body{min-height:0;overscroll-behavior:none}
 .profile-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#f3f6f8}
 .profile-content{flex:1;min-height:0;overflow:auto;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-width:620px;width:100%;align-self:center}
 .profile-content #ownProfileFields{display:block!important;background:#fff;border:1px solid #dce5eb;border-radius:16px;padding:16px}
+.profile-intro{margin:0 2px 14px}.profile-intro>span{font-size:10px;letter-spacing:.14em;font-weight:800;color:#71869a}.profile-intro p{margin:4px 0 0;font-size:13px;color:#81909e}
+.profile-content .own-profile-card{display:block!important;background:#fbfcfd;border:1px solid #dce5eb;border-radius:19px;padding:17px;box-shadow:0 5px 18px #30465b0c}
+.profile-identity{display:flex;align-items:center;gap:14px;padding:2px 0 17px;margin-bottom:15px;border-bottom:1px solid #e7edf1}
+.profile-photo-frame{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;border:3px solid #dce8ef;background:#e8eef2;display:grid;place-items:center;color:#66849a;font-size:34px}
+.profile-photo-frame img{width:100%;height:100%;object-fit:cover;display:block}.profile-photo-frame img.hidden{display:none!important}
+#profilePhotoFallback{display:grid;place-items:center;width:100%;height:100%}
+.profile-identity-copy{display:flex;flex-direction:column;gap:5px}.profile-identity-copy strong{font-size:16px;color:#344e63}.profile-identity-copy span{font-size:11px;color:#8795a1}
+.profile-field{display:block;margin:0 0 14px}.profile-field>span{display:block;margin:0 0 6px;font-size:10px;letter-spacing:.1em;font-weight:800;color:#71869a}
+.profile-field input,.profile-field textarea{width:100%;border:1px solid #d8e2e9;border-radius:12px;background:#fff;color:#34495b;padding:12px 13px;font:13px inherit;outline:none;user-select:text;-webkit-user-select:text}
+.profile-field input{height:44px}.profile-field textarea{min-height:104px;resize:vertical;line-height:1.55}
+.profile-field input:focus,.profile-field textarea:focus{border-color:#8ba9bd;box-shadow:0 0 0 3px #8ba9bd1c}
+.profile-content .photo-picker-wrap{margin:4px 0 12px}.profile-content .photo-picker{border-radius:12px;background:#edf3f6}
+.profile-content #saveProfile{margin-top:5px;border-radius:13px;background:#587d9d}
+.profile-save-status{min-height:16px;margin:9px 2px 0;font-size:11px;line-height:1.4;color:#62816e}
+.profile-save-status.error{color:#a45c5c}
+.profile-invite-panel{margin-top:13px}
+
 .contacts-list{flex:1 1 0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
 .contact-row{width:100%;min-width:0;gap:10px;padding:11px 13px}
 .contact-copy{flex:1 1 0;min-width:0;overflow:hidden}
@@ -135,7 +152,24 @@ html,body{min-height:0;overscroll-behavior:none}
   <form class="chat-compose" id="chatForm"><textarea id="chatInput" maxlength="5000" rows="1" placeholder="Escribí un mensaje…" required></textarea><button type="submit">Enviar</button></form>
  </section>
 </section>
-<section class="profile-view hidden" id="profileView"><div class="contacts-heading">MI PERFIL</div><div class="profile-content"><div id="ownProfileFields"><input id="profileName" maxlength="60" placeholder="Tu nombre"><span class="details-section-label">MI BIOGRAFÍA</span><textarea id="profileBio" maxlength="1200" placeholder="Contá algo sobre vos…"></textarea><div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Elegir imagen</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div><button class="details-action" id="saveProfile" type="button">Guardar perfil</button><div class="invite-panel"><span class="details-section-label">TU CÓDIGO PARA INVITAR CONTACTOS</span><div class="invite-code" id="myInviteCode">CARGANDO…</div><button id="copyInviteCode" type="button">Copiar mi código</button><p class="invite-hint" id="inviteStatus">Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto.</p><span class="details-section-label">¿TE INVITARON? INGRESÁ SU CÓDIGO</span><input id="enterInviteCode" maxlength="10" placeholder="Código de invitación"><button id="acceptInviteCode" type="button">Aceptar invitación</button></div></div></div></section>
+<section class="profile-view hidden" id="profileView">
+ <div class="contacts-heading">MI PERFIL</div>
+ <div class="profile-content">
+  <div class="profile-intro"><span>IDENTIDAD PERSONAL</span><p>Tu espacio en DIARY BOT</p></div>
+  <div id="ownProfileFields" class="own-profile-card">
+   <div class="profile-identity">
+    <div class="profile-photo-frame"><img id="profilePhotoPreview" alt="Tu fotografía de perfil" class="hidden"><div id="profilePhotoFallback">✎</div></div>
+    <div class="profile-identity-copy"><strong>Tu perfil</strong><span>Así te ven tus contactos</span></div>
+   </div>
+   <label class="profile-field"><span>NOMBRE</span><input id="profileName" maxlength="60" placeholder="Tu nombre"></label>
+   <label class="profile-field"><span>MI BIOGRAFÍA</span><textarea id="profileBio" maxlength="1200" placeholder="Contá algo sobre vos…"></textarea></label>
+   <div class="photo-picker-wrap"><span class="photo-picker-label">FOTOGRAFÍA DE PERFIL</span><button class="photo-picker" id="chooseProfilePhoto" type="button"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Cambiar fotografía</span></button><input id="profilePhoto" class="photo-file-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-picker-hint" id="photoPickerHint">JPG, PNG o WEBP · máximo 3 MB</p></div>
+   <button class="details-action" id="saveProfile" type="button">Guardar cambios</button>
+   <p class="profile-save-status" id="profileSaveStatus" role="status" aria-live="polite"></p>
+  </div>
+  <div class="invite-panel profile-invite-panel"><span class="details-section-label">TU CÓDIGO PARA INVITAR CONTACTOS</span><div class="invite-code" id="myInviteCode">CARGANDO…</div><button id="copyInviteCode" type="button">Copiar mi código</button><p class="invite-hint" id="inviteStatus">Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto.</p><span class="details-section-label">¿TE INVITARON? INGRESÁ SU CÓDIGO</span><input id="enterInviteCode" maxlength="10" placeholder="Código de invitación"><button id="acceptInviteCode" type="button">Aceptar invitación</button></div>
+ </div>
+</section>
 
 <div class="details-overlay hidden" id="detailsOverlay" role="dialog" aria-modal="true"><div class="details-card">
  <button class="details-close" id="detailsClose" type="button">×</button>
@@ -148,7 +182,7 @@ html,body{min-height:0;overscroll-behavior:none}
 <audio id="dailyPromptSound" src="I%27m%20innocent%20.mp3" preload="auto"></audio>
 <script>
 (function(){
-const APP_VERSION="1.2.5";
+const APP_VERSION="1.2.6";
 const SUPABASE_URL="https://tdgvfuiidxpwxrnnurby.supabase.co";
 const KEY="sb_publishable_G9TvfIH9viYcsSXdlASwfA_Z6Wu-aeN";
 const SESSION_KEY="diary_bot_auth_session_v1", LEGACY_KEY="diary_bot_private_entries_v1";
@@ -373,7 +407,8 @@ async function showDiaryDetails(contact){
  }
  $("detailsOverlay").classList.remove("hidden");
 }
-function loadOwnProfileSection(){const c=ownProfile;if(!c)return;$("profileName").value=c.display_name||"";$("profileBio").value=c.bio||"";$("myInviteCode").textContent=ownInviteCode||"No disponible";$("enterInviteCode").value="";$("inviteStatus").textContent="Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto."; }
+function showOwnProfilePhoto(src){const img=$("profilePhotoPreview"),fallback=$("profilePhotoFallback");if(!src){img.removeAttribute("src");img.classList.add("hidden");fallback.classList.remove("hidden");return;}img.onload=function(){img.classList.remove("hidden");fallback.classList.add("hidden");};img.onerror=function(){img.classList.add("hidden");fallback.classList.remove("hidden");};img.src=src;}
+function loadOwnProfileSection(){const c=ownProfile;if(!c)return;$("profileName").value=c.display_name||"";$("profileBio").value=c.bio||"";showOwnProfilePhoto(c.avatar_url||"");$("profilePhoto").value="";$("photoPickerText").textContent="Cambiar fotografía";$("photoPickerHint").textContent="JPG, PNG o WEBP · máximo 3 MB";$("profileSaveStatus").textContent="";$("profileSaveStatus").classList.remove("error");$("myInviteCode").textContent=ownInviteCode||"No disponible";$("enterInviteCode").value="";$("inviteStatus").textContent="Compartí el APK junto con este código. La persona debe ingresarlo para aparecer como contacto."; }
 $("chatDetails").addEventListener("click",function(){if(activeContact)showDiaryDetails(activeContact);});
 $("chatAvatar").addEventListener("click",function(){if(activeContact)showDiaryDetails(activeContact);});
 async function persistContactBio(){if(!detailsContact)return;const bio=$("contactNote").value.trim();try{await api("/rest/v1/diary_bot_contact_notes?on_conflict=owner_id%2Ccontact_id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({owner_id:user.id,contact_id:detailsContact.user_id,bio:bio,updated_at:new Date().toISOString()})});$("contactNoteDisplay").textContent=bio;}catch(err){$("contactNoteDisplay").textContent=bio||"No se pudo guardar. Tocá para reintentar.";}}
@@ -389,24 +424,27 @@ $("acceptInviteCode").addEventListener("click",async function(){const code=$("en
 $("detailsClose").addEventListener("click",function(){$("detailsOverlay").classList.add("hidden");});
 $("detailsOverlay").addEventListener("click",function(e){if(e.target===this)this.classList.add("hidden");});
 $("chooseProfilePhoto").addEventListener("click",function(){$("profilePhoto").click();});
-$("profilePhoto").addEventListener("change",function(){const f=this.files&&this.files[0],hint=$("photoPickerHint");if(!f){$("photoPickerText").textContent="Elegir imagen";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";return;}if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3*1024*1024){this.value="";$("photoPickerText").textContent="Elegir imagen";hint.textContent="Formato no válido o imagen mayor a 3 MB.";hint.style.color="#a45c5c";return;}$("photoPickerText").textContent=f.name;hint.textContent="Imagen seleccionada · guardá el perfil para aplicarla.";hint.style.color="#6d8190";});
+$("profilePhoto").addEventListener("change",function(){const f=this.files&&this.files[0],hint=$("photoPickerHint");if(!f){$("photoPickerText").textContent="Cambiar fotografía";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";return;}if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3*1024*1024){this.value="";$("photoPickerText").textContent="Cambiar fotografía";hint.textContent="Formato no válido o imagen mayor a 3 MB.";hint.style.color="#a45c5c";return;}$("photoPickerText").textContent=f.name;hint.textContent="Vista previa lista · guardá los cambios para aplicarla.";hint.style.color="#6d8190";const reader=new FileReader();reader.onload=function(){showOwnProfilePhoto(String(reader.result||""));};reader.onerror=function(){hint.textContent="No se pudo abrir la fotografía seleccionada.";};reader.readAsDataURL(f);});
 $("saveProfile").addEventListener("click",async function(){
-  const name=$("profileName").value.trim(),file=$("profilePhoto").files[0],saveButton=this;
- if(!name){alert("Escribí tu nombre.");return;}
-  saveButton.disabled=true;saveButton.textContent="Guardando…";
+ const name=$("profileName").value.trim(),file=$("profilePhoto").files[0],saveButton=this,status=$("profileSaveStatus"),hint=$("photoPickerHint");
+ if(!name){status.textContent="Escribí tu nombre para guardar el perfil.";status.classList.add("error");$("profileName").focus();return;}
+ saveButton.disabled=true;saveButton.textContent="Guardando…";status.textContent="";status.classList.remove("error");
  try{
   let avatar=ownProfile.avatar_url;
   if(file){
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>3*1024*1024)throw new Error("Elegí una imagen JPG, PNG o WEBP de hasta 3 MB.");
-   $("photoPickerHint").textContent="Subiendo fotografía…";
-   const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const objectPath=user.id+"/"+Date.now()+"."+ext;
+   hint.textContent="Subiendo fotografía…";
+   const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp",objectPath=user.id+"/"+Date.now()+"."+ext;
    await api("/storage/v1/object/diary-bot-avatars/"+objectPath,{method:"POST",headers:{"Content-Type":file.type},body:file});
    avatar=SUPABASE_URL+"/storage/v1/object/public/diary-bot-avatars/"+objectPath;
   }
-  await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,avatar_url:avatar,bio:$("profileBio").value.trim(),updated_at:new Date().toISOString()})});
-   ownProfile={...ownProfile,display_name:name,avatar_url:avatar,bio:$("profileBio").value.trim()};$("profilePhoto").value="";$("photoPickerText").textContent="Elegir imagen";$("photoPickerHint").textContent="JPG, PNG o WEBP · máximo 3 MB";$("detailsOverlay").classList.add("hidden");alert("Perfil actualizado.");loadDiaryContacts();
-  }catch(err){$("photoPickerHint").textContent="No se pudo guardar: "+err.message;$("photoPickerHint").style.color="#a45c5c";alert("No se pudo guardar el perfil: "+err.message);}
-  finally{saveButton.disabled=false;saveButton.textContent="Guardar perfil";}
+  const bio=$("profileBio").value.trim();
+  await api("/rest/v1/diary_bot_profiles?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({display_name:name,avatar_url:avatar,bio:bio,updated_at:new Date().toISOString()})});
+  ownProfile={...ownProfile,display_name:name,avatar_url:avatar,bio:bio};
+  $("profilePhoto").value="";$("photoPickerText").textContent="Cambiar fotografía";hint.textContent="JPG, PNG o WEBP · máximo 3 MB";showOwnProfilePhoto(avatar||"");
+  status.textContent="Perfil actualizado correctamente.";status.classList.remove("error");loadDiaryContacts();
+ }catch(err){hint.textContent="No se pudo guardar: "+err.message;status.textContent="No se pudieron guardar los cambios. Revisá los datos e intentá nuevamente.";status.classList.add("error");}
+ finally{saveButton.disabled=false;saveButton.textContent="Guardar cambios";}
 });
 let latestDiaryRelease=null;
 function compareVersions(a,b){const x=String(a||"0").split(".").map(Number),y=String(b||"0").split(".").map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
