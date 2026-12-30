@@ -30,6 +30,10 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.net.Uri;
 import org.json.JSONObject;
+import com.google.firebase.messaging.FirebaseMessaging;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "diary_reminder";
@@ -72,6 +76,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         webView.addJavascriptInterface(new ReminderBridge(), "DiaryNative");
+        webView.addJavascriptInterface(new PushBridge(), "DiaryBotPush");
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
@@ -170,6 +175,63 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7102));
             }
         }
+    }
+
+
+    private class PushBridge {
+        @JavascriptInterface public void registerSessionToken(String accessToken, String supabaseUrl, String apiKey) {
+            requestNotificationPermissionIfNeeded();
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                if (task.isSuccessful() && task.getResult() != null) {
+                    postFcmToken(supabaseUrl, apiKey, accessToken, task.getResult(), "register");
+                }
+            });
+        }
+
+        @JavascriptInterface public void unregisterSessionToken(String accessToken, String supabaseUrl, String apiKey) {
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                if (task.isSuccessful() && task.getResult() != null) {
+                    postFcmToken(supabaseUrl, apiKey, accessToken, task.getResult(), "unregister");
+                }
+            });
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            runOnUiThread(() -> requestPermissions(
+                    new String[]{"android.permission.POST_NOTIFICATIONS"}, 7103));
+        }
+    }
+
+    private void postFcmToken(String supabaseUrl, String apiKey, String accessToken, String fcmToken, String action) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL endpoint = new URL(supabaseUrl.replaceAll("/+$", "") + "/functions/v1/diary-bot-fcm-register");
+                connection = (HttpURLConnection) endpoint.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setRequestProperty("apikey", apiKey);
+                connection.setRequestProperty("Authorization", "Bearer " + accessToken);
+                JSONObject body = new JSONObject();
+                body.put("token", fcmToken);
+                body.put("action", action);
+                byte[] bytes = body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
+                connection.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private void scheduleReminder() {
