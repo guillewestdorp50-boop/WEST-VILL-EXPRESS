@@ -208,11 +208,14 @@ const authShell=$("authShell"),appShell=$("appShell"),authMessage=$("authMessage
 function showMessage(text,error=false){authMessage.textContent=text;authMessage.classList.remove("hidden","error");if(error)authMessage.classList.add("error");}
 function clearMessage(){authMessage.classList.add("hidden");authMessage.textContent="";}
 function setMode(next){mode=next;clearMessage();$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("authTitle").textContent=mode==="login"?"Bienvenido de nuevo":"Creá tu cuenta";$("authSubtitle").textContent=mode==="login"?"Iniciá sesión para abrir tu diario y mantener tus recuerdos sincronizados.":"Registrate con tu correo. Te enviaremos un mensaje para confirmar la cuenta.";$("authSubmit").textContent=mode==="login"?"Entrar a mi diario":"Crear mi cuenta";$("forgot").classList.toggle("hidden",mode!=="login");$("password").autocomplete=mode==="login"?"current-password":"new-password";}
+function createMessageUuid(){const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}
 function headers(token){return {"apikey":KEY,"Authorization":"Bearer "+(token||KEY),"Content-Type":"application/json"};}
 async function request(path,opts={}){const response=await fetch(SUPABASE_URL+path,{...opts,headers:{...headers(opts.token),...(opts.headers||{})}});let data={};try{data=await response.json();}catch(_){}if(!response.ok){const msg=data.msg||data.message||data.error_description||data.error||"No se pudo completar la operación.";throw new Error(msg);}return data;}
 async function auth(path,body){return request("/auth/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}
-function saveSession(s){session=s;localStorage.setItem(SESSION_KEY,JSON.stringify(s));}
-function clearSession(){session=null;user=null;localStorage.removeItem(SESSION_KEY);}
+function registerPushToken(s){try{if(s&&s.access_token&&window.DiaryBotPush&&window.DiaryBotPush.registerSessionToken)window.DiaryBotPush.registerSessionToken(s.access_token,SUPABASE_URL,KEY);}catch(_){}}
+function unregisterPushToken(s){try{if(s&&s.access_token&&window.DiaryBotPush&&window.DiaryBotPush.unregisterSessionToken)window.DiaryBotPush.unregisterSessionToken(s.access_token,SUPABASE_URL,KEY);}catch(_){}}
+function saveSession(s){session=s;localStorage.setItem(SESSION_KEY,JSON.stringify(s));registerPushToken(s);}
+function clearSession(){unregisterPushToken(session);session=null;user=null;localStorage.removeItem(SESSION_KEY);}
 async function refreshSession(){if(!session||!session.refresh_token)throw new Error("Tu sesión venció. Volvé a iniciar sesión.");const data=await auth("token?grant_type=refresh_token",{refresh_token:session.refresh_token});saveSession(data);user=data.user||user;return data.access_token;}
 async function api(path,opts={}){if(!session)throw new Error("Iniciá sesión para continuar.");try{return await request(path,{...opts,token:session.access_token});}catch(e){if(/expired|invalid JWT|JWT/i.test(e.message)){const token=await refreshSession();return request(path,{...opts,token});}throw e;}}
 function userKey(){return "diary_bot_entries_"+user.id;}
@@ -242,7 +245,7 @@ async function syncAll(){
 async function saveEntry(e){if(!user)return;try{await api("/rest/v1/diary_bot_entries?on_conflict=owner_id%2Cid",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({owner_id:user.id,id:e.id,body:e.body,created_at:e.createdAt,updated_at:e.updatedAt||e.createdAt})});setSync("Guardado y sincronizado.");}catch(err){setSync("Guardado en este teléfono. Se sincronizará cuando vuelva la conexión.");}}
 async function deleteRemote(id){try{await api("/rest/v1/diary_bot_entries?id=eq."+encodeURIComponent(id),{method:"DELETE"});}catch(_){setSync("Eliminado del teléfono; pendiente de sincronizar.");}}
 function setNativeReminder(enabled){try{if(window.DiaryNative)window.DiaryNative.setReminderEnabled(!!enabled);}catch(_){}}
-function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(!releasePoll)releasePoll=setInterval(checkLatestDiaryUpdate,30000);if(!unreadPoll)unreadPoll=setInterval(checkDiaryUnread,9000);if(!presencePoll)presencePoll=setInterval(updateDiaryPresence,45000);checkDiaryUnread();updateDiaryPresence();if(showDailyPrompt)showDailyQuestion();}
+function showApp(){authShell.classList.add("hidden");appShell.classList.remove("hidden");registerPushToken(session);$("accountLabel").textContent=user?.email||"Tu bitácora personal";showDailyPrompt=entries.length>0;setNativeReminder(showDailyPrompt);render();checkLatestDiaryUpdate();if(!releasePoll)releasePoll=setInterval(checkLatestDiaryUpdate,30000);if(!unreadPoll)unreadPoll=setInterval(checkDiaryUnread,9000);if(!presencePoll)presencePoll=setInterval(updateDiaryPresence,45000);checkDiaryUnread();updateDiaryPresence();if(showDailyPrompt)showDailyQuestion();}
 function showDailyQuestion(){const modal=$("dailyPrompt");modal.classList.remove("hidden");const sound=$("dailyPromptSound");try{sound.currentTime=0;const play=sound.play();if(play&&play.catch)play.catch(()=>{});}catch(_){}}
 function closeDailyQuestion(){$("dailyPrompt").classList.add("hidden");}
 window.showDailyQuestionFromNative=function(){if(user&&entries.length>0)showDailyQuestion();};
@@ -412,8 +415,9 @@ $("chatForm").addEventListener("submit",async function(e){
  e.preventDefault();const body=$("chatInput").value.trim();if(!body||!activeConversation||!activeContact)return;
  const button=this.querySelector("button");button.disabled=true;
  try{
-  const reaction=analyzeMessageTone(body);
-  await api("/rest/v1/diary_bot_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({conversation_id:activeConversation.id,sender_id:user.id,body:body,tone:reaction.tone,tone_label:reaction.label})});
+  const reaction=analyzeMessageTone(body),messageId=createMessageUuid();
+  await api("/rest/v1/diary_bot_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({id:messageId,conversation_id:activeConversation.id,sender_id:user.id,body:body,tone:reaction.tone,tone_label:reaction.label})});
+  api("/functions/v1/diary-bot-fcm-send",{method:"POST",body:JSON.stringify({message_id:messageId})}).catch(pushError=>console.warn("No se pudo enviar la notificación push",pushError));
   $("chatInput").value="";await recordInteraction(activeContact.user_id,reaction.tone);await refreshDiaryMessages();
  }catch(err){alert("No se pudo enviar el mensaje: "+err.message);}finally{button.disabled=false;}
 });
