@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
 
 def signingStoreFile = System.getenv('DIARYBOT_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('DIARYBOT_STORE_PASSWORD')
@@ -34,6 +37,11 @@ android {
             minifyEnabled false
         }
     }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }
 
 // Make the user's original DIARY BOT reminder sound available as an Android raw resource.
